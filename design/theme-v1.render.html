@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EasyPOS — Theme & Identity v1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Noto+Sans+Myanmar:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* lacquer (dark) */
+  --lac-950:#120E0B;
+  --lac-900:#1A1411;
+  --lac-800:#241C17;
+  --lac-700:#33281F;
+  --lac-line:#44362B;
+  /* ink (light) */
+  --paper:#FBF8F3;
+  --paper-2:#F1ECE3;
+  --ink-900:#1E1813;
+  --ink-500:#6B5F54;
+  /* accents */
+  --cinnabar:#E2452B;
+  --cinnabar-dim:#B5341F;
+  --ochre:#E0A03C;
+  --jade:#2F8D74;
+  --bone:#F7F2E7;
+
+  --r-sm:8px; --r-md:14px; --r-lg:22px;
+  --font:"Archivo","Noto Sans Myanmar",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--lac-950);color:var(--bone);font-family:var(--font);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:56px 24px 96px}
+h1{font-family:var(--font);font-variation-settings:"wdth" 118,"wght" 700;font-size:clamp(34px,5.5vw,60px);line-height:1.02;letter-spacing:-.02em;margin:0 0 10px}
+h2{font-variation-settings:"wdth" 112,"wght" 650;font-size:clamp(20px,2.4vw,26px);letter-spacing:-.01em;margin:0 0 6px}
+h3{font-variation-settings:"wght" 600;font-size:15px;margin:0 0 14px;color:var(--ochre)}
+p{margin:0 0 14px;max-width:66ch;color:#CFC2B2}
+section{margin-top:68px;padding-top:34px;border-top:1px solid var(--lac-line)}
+section:first-of-type{border:0}
+.lede{font-size:18px;color:#D9CDBE;max-width:62ch}
+.mono-num{font-variant-numeric:tabular-nums}
+
+/* ---------- logo sheet ---------- */
+.logos{display:grid;grid-template-columns:repeat(auto-fit,minmax(246px,1fr));gap:14px;margin-top:22px}
+.logo-card{background:var(--lac-900);border:1px solid var(--lac-line);border-radius:var(--r-md);padding:22px}
+.logo-card .pick{color:var(--jade);font-variation-settings:"wght" 650;font-size:13px}
+.logo-card .name{font-variation-settings:"wght" 650;margin-top:16px;font-size:15px}
+.logo-card .why{font-size:13.5px;color:#B5A796;margin-top:4px;line-height:1.45}
+.mark-row{display:flex;align-items:center;gap:14px;min-height:72px}
+.lockup{display:flex;align-items:center;gap:9px}
+.lockup .wm{font-size:24px;letter-spacing:-.02em}
+.wm i{font-style:normal;font-variation-settings:"wdth" 90,"wght" 450;color:#C9BCAB}
+.wm b{font-variation-settings:"wdth" 122,"wght" 750;color:var(--bone)}
+
+/* ---------- palette ---------- */
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;margin-top:18px}
+.sw div{border-radius:var(--r-sm);padding:14px 12px;height:96px;display:flex;flex-direction:column;justify-content:flex-end;font-size:12.5px;border:1px solid rgba(255,255,255,.09)}
+.sw span{display:block;font-variation-settings:"wght" 650}
+.sw code{opacity:.72;font-size:11.5px}
+
+/* ---------- type scale ---------- */
+.scale{display:grid;gap:2px}
+.scale div{display:flex;align-items:baseline;gap:20px;padding:10px 0;border-bottom:1px dashed var(--lac-line)}
+.scale em{font-style:normal;color:#8E8070;font-size:12px;width:170px;flex:none;line-height:1.3}
+
+/* ================= TABLET POS MOCK ================= */
+.frame{background:var(--lac-900);border:1px solid var(--lac-line);border-radius:var(--r-lg);padding:12px;margin-top:24px;box-shadow:0 30px 70px -30px #000}
+.pos{display:grid;grid-template-columns:76px 1fr 330px;gap:12px;height:620px}
+.rail{background:var(--lac-800);border-radius:var(--r-md);padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.rail .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#8E8070}
+.rail .ic.on{background:var(--cinnabar);color:#fff}
+.rail .sp{flex:1}
+.main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.topbar{display:flex;align-items:center;gap:12px}
+.search{flex:1;background:var(--lac-800);border:1px solid var(--lac-line);border-radius:999px;padding:11px 18px;color:#8E8070;font-size:14px}
+.chipbar{display:flex;gap:7px;overflow:hidden}
+.chip{background:var(--lac-800);border:1px solid var(--lac-line);border-radius:999px;padding:8px 15px;font-size:13.5px;color:#C9BCAB;white-space:nowrap}
+.chip.on{background:var(--bone);color:var(--ink-900);border-color:var(--bone);font-variation-settings:"wght" 600}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;overflow:hidden}
+.tile{background:var(--lac-800);border:1px solid var(--lac-line);border-radius:var(--r-md);padding:13px;display:flex;flex-direction:column;justify-content:space-between;min-height:118px;position:relative}
+.tile .nm{font-size:14.5px;line-height:1.28;font-variation-settings:"wght" 550}
+.tile .pr{font-variation-settings:"wdth" 115,"wght" 700;font-size:19px;font-variant-numeric:tabular-nums}
+.tile .pr small{font-size:11px;font-variation-settings:"wdth" 100,"wght" 500;color:#8E8070;margin-left:3px}
+.tile.sel{border-color:var(--ochre);box-shadow:inset 0 0 0 1px var(--ochre)}
+.tile .qty{position:absolute;top:-7px;right:-7px;background:var(--ochre);color:#24170A;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-variation-settings:"wght" 750}
+.tile .dot{width:7px;height:7px;border-radius:50%;background:var(--jade);position:absolute;top:13px;right:13px}
+.tile .dot.low{background:var(--cinnabar)}
+
+/* the paper ticket — the one bold move */
+.ticket{background:var(--bone);color:var(--ink-900);border-radius:3px;display:flex;flex-direction:column;position:relative;
+  padding:20px 18px 0;
+  background-image:
+    radial-gradient(circle at 7px -4px,transparent 6.4px,var(--bone) 6.9px),
+    radial-gradient(circle at 7px calc(100% + 4px),transparent 6.4px,var(--bone) 6.9px);
+  background-size:14px 14px,14px 14px;
+  background-position:top left,bottom left;
+  background-repeat:repeat-x,repeat-x;
+  box-shadow:0 18px 40px -18px rgba(0,0,0,.8);}
+.tk-pad{padding:0 2px}
+.tk-h{display:flex;justify-content:space-between;align-items:flex-start;margin-top:4px}
+.tk-h b{font-variation-settings:"wdth" 115,"wght" 700;font-size:17px}
+.tk-h span{font-size:12.5px;color:var(--ink-500)}
+.tk-rule{border-top:1.5px dashed #C9BFAE;margin:13px 0}
+.li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:5px 0}
+.li .l{color:var(--ink-900)}
+.li .l em{font-style:normal;display:block;font-size:12px;color:var(--ink-500);margin-top:1px}
+.li .r{font-variant-numeric:tabular-nums;font-variation-settings:"wght" 600}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:auto;padding:14px 0 10px}
+.tot .lbl{font-size:13px;color:var(--ink-500)}
+.tot .amt{font-variation-settings:"wdth" 120,"wght" 800;font-size:32px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pay{display:flex;gap:8px;padding:0 0 18px}
+.btn{flex:1;border-radius:10px;padding:14px 10px;text-align:center;font-variation-settings:"wght" 650;font-size:15px}
+.btn.primary{background:var(--cinnabar);color:#fff;flex:1.6}
+.btn.ghost{background:transparent;border:1.5px solid #CFC4B2;color:var(--ink-900)}
+.staff{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-500);padding-bottom:14px}
+.av{width:22px;height:22px;border-radius:50%;background:var(--cinnabar);color:#fff;display:grid;place-items:center;font-size:11px;font-variation-settings:"wght" 700}
+
+/* ================= PHONE MOCKS ================= */
+.phones{display:flex;gap:20px;flex-wrap:wrap;margin-top:24px}
+.phone{width:306px;border-radius:30px;padding:10px;background:var(--lac-800);border:1px solid var(--lac-line)}
+.phone .scr{border-radius:22px;overflow:hidden;height:560px;display:flex;flex-direction:column}
+.light .scr{background:var(--paper);color:var(--ink-900)}
+.ph-top{padding:18px 16px 10px;display:flex;justify-content:space-between;align-items:center}
+.ph-top .biz{font-variation-settings:"wdth" 112,"wght" 700;font-size:17px}
+.ph-top .sub{font-size:12px;color:var(--ink-500)}
+.kpi{margin:4px 16px 0;background:var(--ink-900);color:var(--bone);border-radius:18px;padding:18px}
+.kpi .lb{font-size:12.5px;color:#A79A8A}
+.kpi .big{font-variation-settings:"wdth" 122,"wght" 800;font-size:38px;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.05;margin-top:2px}
+.kpi .dl{font-size:12.5px;color:var(--ochre);margin-top:4px}
+.bars{display:flex;align-items:flex-end;gap:5px;height:40px;margin-top:14px}
+.bars i{flex:1;background:#4A3B2E;border-radius:3px 3px 0 0}
+.bars i.hi{background:var(--ochre)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 16px 0}
+.mini{background:var(--paper-2);border-radius:14px;padding:13px}
+.mini .lb{font-size:11.5px;color:var(--ink-500)}
+.mini .v{font-variation-settings:"wdth" 112,"wght" 700;font-size:19px;font-variant-numeric:tabular-nums;margin-top:2px}
+.list{margin:14px 16px 0;flex:1;overflow:hidden}
+.list .hd{font-size:12.5px;color:var(--ink-500);margin-bottom:8px}
+.tx{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #E4DDD1;font-size:14px}
+.tx .who{font-variation-settings:"wght" 550}
+.tx .who em{font-style:normal;display:block;font-size:11.5px;color:var(--ink-500)}
+.tx .amt{font-variant-numeric:tabular-nums;font-variation-settings:"wght" 650}
+.tx .amt.v{color:var(--jade)}
+.fab{margin:0 16px 14px;background:var(--cinnabar);color:#fff;border-radius:16px;padding:16px;text-align:center;font-variation-settings:"wght" 700;font-size:16px}
+.tabs{display:flex;justify-content:space-around;padding:10px 0 16px;border-top:1px solid #E4DDD1}
+.tabs i{width:22px;height:22px;border-radius:7px;background:#D6CCBD;display:block}
+.tabs i.on{background:var(--ink-900)}
+/* dark phone */
+.dark .scr{background:var(--lac-900);color:var(--bone)}
+.dark .kpi{background:var(--lac-800);color:var(--bone)}
+.dark .mini{background:var(--lac-800)}
+.dark .mini .lb,.dark .ph-top .sub,.dark .list .hd,.dark .tx .who em{color:#8E8070}
+.dark .tx{border-color:var(--lac-line)}
+.dark .tabs{border-color:var(--lac-line)}
+.dark .tabs i{background:#4A3B2E}
+.dark .tabs i.on{background:var(--bone)}
+.cap{font-size:12.5px;color:#8E8070;margin-top:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media(max-width:900px){.pos{grid-template-columns:1fr;height:auto}.grid{grid-template-columns:repeat(2,1fr)}.rail{flex-direction:row;padding:8px 12px}.rail .sp{flex:1}.two{grid-template-columns:1fr}}
+ul.n{margin:0;padding-left:18px;color:#CFC2B2;font-size:14.5px;line-height:1.7}
+ul.n b{color:var(--bone);font-variation-settings:"wght" 600}
+</style>
+
+<style>
+/* render-frame overrides: no page background, board supplies its own */
+html,body{background:transparent!important}
+.wrap{background:#120E0B;border-radius:16px;padding:26px 18px 34px;max-width:none}
+.zoomhold{height:432px;overflow:hidden;margin-top:24px}
+.zoom{width:1120px;transform:scale(.615);transform-origin:top left}
+.zoom .frame{margin-top:0}
+.phones{gap:14px}
+.phone{width:286px}
+section{margin-top:52px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="lockup" style="margin-bottom:26px">
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect x="1.2" y="1.2" width="37.6" height="37.6" rx="11" fill="#E2452B"/><path d="M12 11h16M12 18h16M12 25h10" stroke="#FFF4EC" stroke-width="3.4" stroke-linecap="round"/><path d="M8 31.4l4-2.6 4 2.6 4-2.6 4 2.6 4-2.6 4 2.6V40H8v-8.6z" fill="#1A1411" opacity=".0"/></svg>
+    <span class="wm"><i>easy</i><b>POS</b></span>
+  </div>
+  <h1>လက်ထဲမှာ ဆိုင်တစ်ဆိုင်။</h1>
+  <p class="lede">Theme + identity direction v1 — dark-led dual theme, tablet &amp; phone first, multi-tenant. ကုန်ပစ္စည်းဆိုင်နဲ့ ဆံပင်ညှပ်ဆိုင် နှစ်မျိုးလုံး သုံးရတဲ့ POS။</p>
+</header>
+
+<section>
+  <h2>Direction: lacquer &amp; paper</h2>
+  <p>Myanmar lacquerware (ယွန်း) ကနေ ယူတာ — black-brown lacquer base, cinnabar red, ochre gold. ဒီ palette က ဆိုင်ဆိုင်းဘုတ်၊ ဆံပင်ညှပ်ဆိုင် တံဆိပ် တွေနဲ့ ကိုက်တယ်။ "near-black + acid green" လို generic dark SaaS look ကို တမင်တကာ ရှောင်ထားတယ်။</p>
+  <p><b style="color:var(--ochre)">One bold move:</b> dark UI အထဲမှာ cart panel ကို <b style="color:var(--bone)">စာရွက်အစစ် (paper ticket)</b> အဖြစ် ထားတယ် — perforated edge, dashed rule, tabular numbers. Cashier မျက်လုံး အဲဒီအပေါ် တန်းရောက်။ ကျန်တာ အကုန် တိတ်ဆိတ်ထား။</p>
+</section>
+
+<section>
+  <h3>Logo — 4 ခု၊ ၁ ခု အကြံပြု</h3>
+  <div class="logos">
+
+    <div class="logo-card">
+      <div class="pick">✓ အကြံပြု</div>
+      <div class="mark-row">
+        <svg width="56" height="56" viewBox="0 0 40 40" fill="none"><rect x="1" y="1" width="38" height="38" rx="11" fill="#E2452B"/><path d="M11.5 12.5h17M11.5 20h17M11.5 27.5h10.5" stroke="#FFF4EC" stroke-width="3.6" stroke-linecap="round"/></svg>
+        <svg width="56" height="56" viewBox="0 0 40 40" fill="none"><rect x="1" y="1" width="38" height="38" rx="11" fill="#F7F2E7"/><path d="M11.5 12.5h17M11.5 20h17M11.5 27.5h10.5" stroke="#1A1411" stroke-width="3.6" stroke-linecap="round"/></svg>
+      </div>
+      <div class="name">Receipt E</div>
+      <div class="why">လက်မှတ်စာရွက် သုံးတန် = "E"။ POS အကုန်လုံးမှာ receipt ရှိတယ် — ကုန်ဆိုင်ဖြစ်ဖြစ်၊ ဆံပင်ညှပ်ဆိုင်ဖြစ်ဖြစ် သက်ဆိုင်။ 16px favicon အထိ ဖတ်ရတယ်။</div>
+    </div>
+
+    <div class="logo-card">
+      <div class="mark-row">
+        <svg width="56" height="56" viewBox="0 0 40 40" fill="none"><rect x="1" y="1" width="38" height="38" rx="11" fill="#1A1411" stroke="#44362B"/><path d="M6 27L18 7M15 33L27 13M24 33L34 16" stroke="#E2452B" stroke-width="4.6" stroke-linecap="round"/></svg>
+        <svg width="56" height="56" viewBox="0 0 40 40" fill="none"><rect x="1" y="1" width="38" height="38" rx="11" fill="#E0A03C"/><path d="M6 27L18 7M15 33L27 13M24 33L34 16" stroke="#1A1411" stroke-width="4.6" stroke-linecap="round"/></svg>
+      </div>
+      <div class="name">Barber slash</div>
+      <div class="why">ဆံပင်ညှပ်ဆိုင် တိုင် (barber pole) အစင်းကြောင်း။ Service ဆိုင်ဘက် သိပ်ကိုက်တယ်၊ ဒါပေမဲ့ ကုန်ပစ္စည်းဆိုင်ဘက် မပြေပြစ်။</div>
+    </div>
+
+    <div class="logo-card">
+      <div class="mark-row">
+        <svg width="56" height="56" viewBox="0 0 40 40" fill="none"><rect x="1" y="1" width="38" height="38" rx="11" fill="#2F8D74"/><rect x="9" y="10" width="22" height="5.4" rx="2.7" fill="#F7F2E7"/><rect x="9" y="18.3" width="16" height="5.4" rx="2.7" fill="#F7F2E7"/><rect x="9" y="26.6" width="9" height="5.4" rx="2.7" fill="#F7F2E7"/></svg>
+        <svg width="56" height="56" viewBox="0 0 40 40" fill="none"><rect x="1" y="1" width="38" height="38" rx="11" fill="#1A1411" stroke="#44362B"/><rect x="9" y="10" width="22" height="5.4" rx="2.7" fill="#E0A03C"/><rect x="9" y="18.3" width="16" height="5.4" rx="2.7" fill="#E0A03C"/><rect x="9" y="26.6" width="9" height="5.4" rx="2.7" fill="#E0A03C"/></svg>
+      </div>
+      <div class="name">Kyat stack</div>
+      <div class="why">ပိုက်ဆံ အစီ။ ရိုးရှင်း၊ ဒါပေမဲ့ fintech app တွေနဲ့ ရောတယ် — ခွဲမထွက်။</div>
+    </div>
+
+    <div class="logo-card">
+      <div class="mark-row">
+        <svg width="56" height="56" viewBox="0 0 40 40" fill="none"><path d="M12 1h16a11 11 0 0 1 11 11v16a11 11 0 0 1-11 11H12A11 11 0 0 1 1 28V12A11 11 0 0 1 12 1z" fill="#E2452B"/><circle cx="20" cy="20" r="6.4" fill="#FFF4EC"/><path d="M28 1a11 11 0 0 1 11 11" stroke="#1A1411" stroke-width="0"/></svg>
+        <svg width="56" height="56" viewBox="0 0 40 40" fill="none"><rect x="1" y="1" width="38" height="38" rx="11" fill="#F7F2E7"/><circle cx="20" cy="20" r="6.4" fill="#E2452B"/></svg>
+      </div>
+      <div class="name">One tap</div>
+      <div class="why">"တစ်ချက်နှိပ် ရောင်းပြီး" — lightweight ဆိုတာ ပြတယ်။ ဒါပေမဲ့ ပုံက ဗလာလွန်း၊ record button နဲ့ တူတယ်။</div>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <h3>Palette — tokens</h3>
+  <div class="sw">
+    <div style="background:var(--lac-950)"><span>lacquer 950</span><code>#120E0B</code></div>
+    <div style="background:var(--lac-900)"><span>lacquer 900</span><code>#1A1411</code></div>
+    <div style="background:var(--lac-800)"><span>lacquer 800</span><code>#241C17</code></div>
+    <div style="background:var(--cinnabar);color:#fff"><span>cinnabar</span><code>#E2452B</code></div>
+    <div style="background:var(--ochre);color:#24170A"><span>ochre</span><code>#E0A03C</code></div>
+    <div style="background:var(--jade);color:#fff"><span>jade</span><code>#2F8D74</code></div>
+    <div style="background:var(--bone);color:var(--ink-900)"><span>bone</span><code>#F7F2E7</code></div>
+    <div style="background:var(--paper);color:var(--ink-900)"><span>paper</span><code>#FBF8F3</code></div>
+  </div>
+  <p class="cap">cinnabar = sell / charge. ochre = attention, qty badge, chart. jade = paid / in-stock. bone = paper ticket + dark-mode text. Light theme က paper ပေါ် ink-900 စာ။</p>
+</section>
+
+<section>
+  <h3>Type — Archivo (variable) + Noto Sans Myanmar</h3>
+  <div class="scale">
+    <div><em>Display / amount<br>wdth 120 · wght 800 · 32–44px</em><span style="font-variation-settings:'wdth' 120,'wght' 800;font-size:40px;letter-spacing:-.025em;font-variant-numeric:tabular-nums">၁၂,၅၀၀ MMK</span></div>
+    <div><em>Heading<br>wdth 112 · wght 650 · 20–26px</em><span style="font-variation-settings:'wdth' 112,'wght' 650;font-size:24px">ဒီနေ့ အရောင်း</span></div>
+    <div><em>Tile label<br>wght 550 · 15px</em><span style="font-variation-settings:'wght' 550;font-size:15px">ဆံပင်ညှပ် + ဆံပင်လျှော်</span></div>
+    <div><em>Body<br>wght 400 · 15px / 1.55</em><span style="font-size:15px">Staff တစ်ဦးချင်း commission ကို shift ပိတ်တဲ့အခါ တန်းတွက်ပြီး ပြတယ်။</span></div>
+    <div><em>Meta<br>wght 450 · 12.5px</em><span style="font-size:12.5px;color:#8E8070">Shift #214 · ဖွင့် ၀၉:၁၂</span></div>
+  </div>
+  <p class="cap">Archivo က variable width ပါတယ် — ပိုက်ဆံ ဂဏန်းတွေကို wdth 120 နဲ့ ကျယ်ထုတ်၊ UI စာကို wdth 100 နဲ့ သေသပ်ထား။ Tabular numerals အမြဲ။ Inter မသုံးဘူး (ဘယ်သူမဆို သုံးတယ်)။ မြန်မာစာ Noto Sans Myanmar — Archivo နဲ့ x-height ကိုက်။</p>
+</section>
+
+<section>
+  <h2>Tablet — ရောင်းချမှု screen (dark)</h2>
+  <p>Landscape 10" — ဘယ်ဘက် service/product grid, ညာဘက် paper ticket အမြဲမြင်နေတယ်။</p>
+  <div class="zoomhold"><div class="zoom"><div class="frame">
+    <div class="pos">
+      <nav class="rail">
+        <div class="ic on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4h12M6 9h12M6 14h7"/></svg></div>
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div>
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></div>
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c1.6-3.6 4-5 7-5s5.4 1.4 7 5"/></svg></div>
+        <div class="sp"></div>
+        <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg></div>
+      </nav>
+
+      <div class="main">
+        <div class="topbar">
+          <div class="search">ရှာရန် — နာမည် / barcode</div>
+          <div class="chip on">ဆံပင်ညှပ်ဆိုင်</div>
+        </div>
+        <div class="chipbar">
+          <div class="chip on">Service</div>
+          <div class="chip">ပစ္စည်း</div>
+          <div class="chip">Package</div>
+          <div class="chip">အကြိုက်ရွေး</div>
+          <div class="chip">မကြာခင်</div>
+        </div>
+        <div class="grid">
+          <div class="tile sel"><div class="nm">ဆံပင်ညှပ် — ယောက်ျား</div><div class="pr">5,000<small>MMK</small></div><div class="qty">1</div></div>
+          <div class="tile"><div class="nm">ဆံပင်လျှော် + အခြောက်ခံ</div><div class="pr">3,000<small>MMK</small></div></div>
+          <div class="tile sel"><div class="nm">မုတ်ဆိတ် ရိတ်</div><div class="pr">2,500<small>MMK</small></div><div class="qty">1</div></div>
+          <div class="tile"><div class="nm">ဆံပင် ဆေးဆိုးခြင်း</div><div class="pr">18,000<small>MMK</small></div></div>
+          <div class="tile"><div class="nm">ကလေး ဆံပင်ညှပ်</div><div class="pr">3,500<small>MMK</small></div></div>
+          <div class="tile"><div class="nm">Hair wax 100g</div><div class="pr">8,500<small>MMK</small></div><span class="dot low"></span></div>
+          <div class="tile"><div class="nm">ခေါင်း အနှိပ် ၁၅ မိနစ်</div><div class="pr">6,000<small>MMK</small></div></div>
+          <div class="tile"><div class="nm">Shampoo — Dove</div><div class="pr">4,200<small>MMK</small></div><span class="dot"></span></div>
+          <div class="tile"><div class="nm">မျက်ခုံး ပြင်</div><div class="pr">1,500<small>MMK</small></div></div>
+          <div class="tile"><div class="nm">ဆံပင် ကော့ခြင်း</div><div class="pr">25,000<small>MMK</small></div></div>
+          <div class="tile"><div class="nm">Comb set</div><div class="pr">2,000<small>MMK</small></div><span class="dot"></span></div>
+          <div class="tile"><div class="nm">လက်သည်း ပြင်</div><div class="pr">4,000<small>MMK</small></div></div>
+        </div>
+      </div>
+
+      <aside class="ticket">
+        <div class="tk-pad">
+          <div class="tk-h">
+            <div><b>Ticket #214</b><br><span>စားပွဲ — ကုလားထိုင် ၂</span></div>
+            <span>၁၄:၂၆</span>
+          </div>
+          <div class="tk-rule"></div>
+          <div class="li"><div class="l">ဆံပင်ညှပ် — ယောက်ျား<em>× 1 · ကိုမြတ်</em></div><div class="r">5,000</div></div>
+          <div class="li"><div class="l">မုတ်ဆိတ် ရိတ်<em>× 1 · ကိုမြတ်</em></div><div class="r">2,500</div></div>
+          <div class="li"><div class="l">Hair wax 100g<em>× 1</em></div><div class="r">8,500</div></div>
+          <div class="tk-rule"></div>
+          <div class="li"><div class="l">ပေါင်း</div><div class="r">16,000</div></div>
+          <div class="li"><div class="l">လျှော့ — ပုံမှန်ဖောက်သည် ၅%</div><div class="r" style="color:var(--cinnabar-dim)">−800</div></div>
+        </div>
+        <div class="tot"><span class="lbl">ကောက်ရမည်</span><span class="amt">15,200</span></div>
+        <div class="staff"><span class="av">မြ</span> ကိုမြတ် · commission 3,040</div>
+        <div class="pay">
+          <div class="btn primary">ပိုက်ဆံ ကောက်</div>
+          <div class="btn ghost">ဖွင့်ထား</div>
+        </div>
+      </aside>
+    </div>
+  </div></div></div>
+  <p class="cap">Tile touch target 118px — ခြေသည်းနဲ့ပဲ နှိပ်ရတယ်။ ဂဏန်းတွေ tabular, ညာညီ။ Grid က tenant ရွေးတဲ့ industry mode အလိုက် ပြောင်း: ဆံပင်ညှပ်ဆိုင် → service + staff; ကုန်ဆိုင် → barcode search + stock dot.</p>
+</section>
+
+<section>
+  <h2>Phone — ဆိုင်ပိုင်ရှင် (dual theme)</h2>
+  <div class="phones">
+    <div>
+      <div class="phone light">
+        <div class="scr">
+          <div class="ph-top"><div><div class="biz">မြတ်မွန် Barber</div><div class="sub">ဗဟန်း · ဖွင့်နေသည်</div></div><span class="av">မြ</span></div>
+          <div class="kpi">
+            <div class="lb">ဒီနေ့ အရောင်း</div>
+            <div class="big">၄၈၂,၅၀၀</div>
+            <div class="dl">မနေ့ထက် ၁၂% ပို · ၃၄ ticket</div>
+            <div class="bars"><i style="height:34%"></i><i style="height:52%"></i><i style="height:41%"></i><i style="height:66%"></i><i style="height:58%"></i><i style="height:79%"></i><i class="hi" style="height:100%"></i></div>
+          </div>
+          <div class="row2">
+            <div class="mini"><div class="lb">ပျှမျ ticket</div><div class="v">14,190</div></div>
+            <div class="mini"><div class="lb">ကုန်ခါနီး</div><div class="v">3 မျိုး</div></div>
+          </div>
+          <div class="list">
+            <div class="hd">နောက်ဆုံး ရောင်းချမှု</div>
+            <div class="tx"><div class="who">Ticket #214<em>ကိုမြတ် · KBZPay</em></div><div class="amt v">15,200</div></div>
+            <div class="tx"><div class="who">Ticket #213<em>မသီတာ · ငွေသား</em></div><div class="amt v">8,000</div></div>
+            <div class="tx"><div class="who">Ticket #212<em>ကိုမြတ် · Wave</em></div><div class="amt v">22,500</div></div>
+          </div>
+          <div class="fab">ရောင်းမည်</div>
+          <div class="tabs"><i class="on"></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <p class="cap">Light — နေ့ခင်း၊ ဆိုင်ပြင်ထွက်</p>
+    </div>
+
+    <div>
+      <div class="phone dark">
+        <div class="scr">
+          <div class="ph-top"><div><div class="biz">မြတ်မွန် Barber</div><div class="sub">ဗဟန်း · ဖွင့်နေသည်</div></div><span class="av">မြ</span></div>
+          <div class="kpi">
+            <div class="lb">ဒီနေ့ အရောင်း</div>
+            <div class="big">၄၈၂,၅၀၀</div>
+            <div class="dl">မနေ့ထက် ၁၂% ပို · ၃၄ ticket</div>
+            <div class="bars"><i style="height:34%"></i><i style="height:52%"></i><i style="height:41%"></i><i style="height:66%"></i><i style="height:58%"></i><i style="height:79%"></i><i class="hi" style="height:100%"></i></div>
+          </div>
+          <div class="row2">
+            <div class="mini"><div class="lb">ပျှမျ ticket</div><div class="v">14,190</div></div>
+            <div class="mini"><div class="lb">ကုန်ခါနီး</div><div class="v">3 မျိုး</div></div>
+          </div>
+          <div class="list">
+            <div class="hd">နောက်ဆုံး ရောင်းချမှု</div>
+            <div class="tx"><div class="who">Ticket #214<em>ကိုမြတ် · KBZPay</em></div><div class="amt v">15,200</div></div>
+            <div class="tx"><div class="who">Ticket #213<em>မသီတာ · ငွေသား</em></div><div class="amt v">8,000</div></div>
+            <div class="tx"><div class="who">Ticket #212<em>ကိုမြတ် · Wave</em></div><div class="amt v">22,500</div></div>
+          </div>
+          <div class="fab">ရောင်းမည်</div>
+          <div class="tabs"><i class="on"></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <p class="cap">Dark — ဆိုင်ထဲ၊ ည၊ default</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>ဆက်လုပ်ရမယ့် အပိုင်း</h2>
+  <div class="two">
+    <div>
+      <h3>Theme တည်ဆောက်ပုံ (Tailwind 4)</h3>
+      <ul class="n">
+        <li><b>@theme</b> ထဲ token အကုန် — color, radius, font. Tailwind 4 CSS-first config, <code>tailwind.config</code> မလို။</li>
+        <li><b>Semantic layer</b>: <code>--color-surface</code>, <code>--color-on-surface</code>, <code>--color-sell</code> စသဖြင့်။ <code>[data-theme="light"]</code> နဲ့ override။ Component က raw hex မသုံးဘူး။</li>
+        <li><b>Tenant accent</b>: ဆိုင်တစ်ဆိုင်စီ cinnabar အစား သူ့အရောင် ရွေးလို့ရ — token တစ်ခုပဲ ပြောင်းရတယ်။ SaaS အတွက် အရေးကြီး။</li>
+        <li><b>Industry mode</b>: <code>retail</code> / <code>service</code> — POS grid, inventory, appointment ပိတ်/ဖွင့်။</li>
+      </ul>
+    </div>
+    <div>
+      <h3>မမေးရသေးတဲ့ မေးခွန်း ၅ ခု</h3>
+      <ul class="n">
+        <li><b>Payment</b> — KBZPay / Wave / AYAPay integration လိုလား၊ ဒါမှမဟုတ် "ငွေသား / mobile" ဆိုပြီး record ပဲ မှတ်မလား?</li>
+        <li><b>Receipt print</b> — Bluetooth thermal printer? Web Bluetooth က Chrome Android ပဲ ရတယ်၊ iPhone မရ။ A80 PDF print fallback လိုမယ်။</li>
+        <li><b>Appointment</b> — ဆံပင်ညှပ်ဆိုင်အတွက် booking calendar ပါမလား၊ walk-in queue ပဲလား?</li>
+        <li><b>Subscription billing</b> — ဘယ်လို ပိုက်ဆံ ကောက်မလဲ? (MMK manual bank transfer vs Stripe/Paddle)</li>
+        <li><b>Language</b> — မြန်မာ default + English toggle? Zawgyi user တွေ ရှိမလား (Unicode only လား)?</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

@@ -39,3 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# design tooling (taste-skill): kit copy, checker output and its Chrome
+# profile, which holds cookies — never commit these
+/.agents/
+/.taste-skill/
+/skills-lock.json
+/public/assets/
+/public/landing/
+
+# local-only placeholder: another company's marketing image
+/public/placeholder/

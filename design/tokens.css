@@ -1,0 +1,95 @@
+/* EasyPOS design tokens — Tailwind 4 CSS-first.
+   Two-colour system: pink and white. "Black" is the darkest step of the pink
+   ramp, so the whole product sits on one hue. No separate grey ramp.
+   Import into app/globals.css. Components use the semantic names only. */
+
+@theme {
+  --color-pink-50:  #FFF0F5;
+  --color-pink-100: #FFDCE8;
+  --color-pink-200: #FFBDD1;
+  --color-pink-300: #FF8FB2;
+  --color-pink-400: #F55288;
+  --color-pink-500: #E81F63;  /* brand */
+  --color-pink-600: #C2164F;
+  --color-pink-700: #9B0F3D;
+  --color-pink-800: #6E0A2B;
+  --color-pink-900: #3A0718;
+  --color-pink-950: #1C0410;  /* reads as black */
+  --color-white: #FFFFFF;
+
+  --font-sans: "Archivo", "Noto Sans Myanmar", system-ui, sans-serif;
+
+  --radius-tile: 14px;
+  --radius-sheet: 24px;
+  --ease-out-soft: cubic-bezier(.2,.8,.3,1);
+}
+
+/* Light is the default. The product is mostly white. */
+:root {
+  --surface:        var(--color-white);
+  --surface-raised: var(--color-pink-50);
+  --surface-invert: var(--color-pink-950);   /* ticket panel, modals */
+  --border:         var(--color-pink-100);
+  --border-strong:  var(--color-pink-200);
+
+  --on-surface:        var(--color-pink-950);
+  --on-surface-dim:    #8A6475;
+  --on-invert:         var(--color-white);
+  --on-invert-dim:     var(--color-pink-300);
+
+  --action:       var(--color-pink-500);
+  --action-hover: var(--color-pink-600);
+  --on-action:    var(--color-white);
+
+  /* Text-safe pink. pink-500 on white is 4.35:1 and fails AA for body text.
+     Use these for any pink text below 18px. */
+  --pink-text:        var(--color-pink-600);  /* 5.5:1 on white */
+  --pink-text-strong: var(--color-pink-700);
+}
+
+[data-theme="dark"] {
+  --surface:        var(--color-pink-950);
+  --surface-raised: #2A0813;
+  --surface-invert: var(--color-white);
+  --border:         #4A1B30;
+  --border-strong:  #5A2840;
+
+  --on-surface:     var(--color-white);
+  --on-surface-dim: var(--color-pink-300);
+  --on-invert:      var(--color-pink-950);
+
+  --action:       var(--color-pink-500);
+  --action-hover: var(--color-pink-400);
+
+  --pink-text:        var(--color-pink-300);
+  --pink-text-strong: var(--color-pink-200);
+}
+
+/* Tenant override: a shop may replace --action only. Everything else is fixed
+   so the product keeps one voice across tenants. */
+[data-tenant-accent] { --action: var(--tenant-accent, var(--color-pink-500)); }
+
+/* ---------------------------------------------------------------
+   RULES — enforce in review, CSS cannot catch these
+
+   1. Two saturated pink blocks per screen, maximum. Past that, nothing
+      reads as primary any more.
+
+   2. pink-500 is not a text colour. Body text in pink uses --pink-text
+      (pink-600) or darker. pink-500 is for fills, borders, and type at
+      18px+ bold.
+
+   3. State is never carried by hue alone — there is no green or red here.
+      Encode state with fill level plus an icon plus words:
+        filled pink  = settled / confirmed  (+ check icon)
+        outline      = pending / awaiting   (no icon)
+        dashed + dim = unavailable / empty
+        pink-950 fill = needs attention     (+ warning icon)
+      This is also what makes the UI work for colour-blind users.
+
+   4. Hierarchy comes from weight, size, and whitespace, not colour.
+      With one hue there is no second colour to promote something with.
+
+   5. Dividers are expensive here. Separate with space before reaching for
+      a pink rule, or the screen turns into a grid of pink lines.
+   --------------------------------------------------------------- */

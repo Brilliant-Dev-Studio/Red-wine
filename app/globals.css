@@ -1,26 +1,371 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------
+   EasyPOS tokens — two colours: pink and white.
+   "Black" is the darkest step of the pink ramp so the product sits
+   on one hue. The only exception is the ticket/receipt panel, which
+   uses a neutral paper grey: customers should feel they are looking
+   at a printed slip, not at a UI panel.
+   --------------------------------------------------------------- */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --pink-50: #fff0f5;
+  --pink-100: #ffdce8;
+  --pink-200: #ffbdd1;
+  --pink-300: #ff8fb2;
+  --pink-400: #f55288;
+  --pink-500: #e81f63;
+  --pink-600: #c2164f;
+  --pink-700: #9b0f3d;
+  --pink-800: #6e0a2b;
+  --pink-900: #3a0718;
+  --pink-950: #1c0410;
+
+  /* receipt paper — the one neutral in the system */
+  --paper: #f3f2ef;
+  --paper-2: #e9e8e3;
+  --paper-ink: #22211f;
+  --paper-dim: #76746e;
+  --paper-rule: #d5d3cc;
+
+  --surface: #ffffff;
+  --surface-raised: var(--pink-50);
+  --border: var(--pink-100);
+  --border-strong: var(--pink-200);
+
+  --on-surface: var(--pink-950);
+  --on-surface-dim: #8a6475;
+
+  --action: var(--pink-500);
+  --action-hover: var(--pink-600);
+  --on-action: #ffffff;
+
+  /* pink-500 on white is 4.35:1 and fails AA for body text.
+     Any pink text below 18px uses this instead. */
+  --pink-text: var(--pink-600);
+}
+
+[data-theme="dark"] {
+  --surface: var(--pink-950);
+  --surface-raised: #2a0813;
+  --border: #4a1b30;
+  --border-strong: #5a2840;
+  --on-surface: #ffffff;
+  --on-surface-dim: var(--pink-300);
+  --action-hover: var(--pink-400);
+  --pink-text: var(--pink-300);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-pink-50: var(--pink-50);
+  --color-pink-100: var(--pink-100);
+  --color-pink-200: var(--pink-200);
+  --color-pink-300: var(--pink-300);
+  --color-pink-400: var(--pink-400);
+  --color-pink-500: var(--pink-500);
+  --color-pink-600: var(--pink-600);
+  --color-pink-700: var(--pink-700);
+  --color-pink-800: var(--pink-800);
+  --color-pink-900: var(--pink-900);
+  --color-pink-950: var(--pink-950);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-ink: var(--paper-ink);
+  --color-paper-dim: var(--paper-dim);
+  --color-paper-rule: var(--paper-rule);
+
+  --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--on-surface);
+  --color-ink-dim: var(--on-surface-dim);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-pink-text: var(--pink-text);
+
+  --font-sans: var(--font-archivo), var(--font-myanmar), system-ui, sans-serif;
+
+  --radius-tile: 14px;
+  --radius-sheet: 24px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--surface);
+  color: var(--on-surface);
 }
+
+/* Money is always tabular and never reflows as digits change. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Archivo carries a width axis. Amounts get the wide cut, UI text the
+   normal one. */
+.amount {
+  font-variation-settings: "wdth" 120, "wght" 800;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+/* Latin display. Never put this on Burmese text: the width axis does not
+   exist in Noto Sans Myanmar and the negative tracking collides the
+   diacritics. */
+.display {
+  font-variation-settings: "wdth" 116, "wght" 700;
+  letter-spacing: -0.02em;
+}
+
+/* Burmese display. Stacked marks need room above and below, so the leading
+   stays generous and the tracking stays at zero no matter how large the
+   type gets. */
+.mm {
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.42;
+}
+.mm-body {
+  letter-spacing: 0;
+  line-height: 1.75;
+}
+
+/* Torn edge for the receipt panel. */
+.perforate {
+  background-image:
+    radial-gradient(circle at 7px -4px, transparent 6.4px, var(--paper) 6.9px),
+    radial-gradient(circle at 7px calc(100% + 4px), transparent 6.4px, var(--paper) 6.9px);
+  background-size: 14px 14px, 14px 14px;
+  background-position: top left, bottom left;
+  background-repeat: repeat-x, repeat-x;
+}
+
+/* Mode switch: steps settle in when the tab changes. Screen-transition
+   budget is 180ms, so this stays inside it. */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.mode-step {
+  animation: step-in 180ms ease-out both;
+}
+
+/* Primary button — brand gradient, the landing page's one loud element. */
+.btn-grad {
+  background-image: linear-gradient(to top left, var(--pink-600), var(--pink-400));
+  color: #fff;
+  box-shadow: 0 10px 24px -12px rgba(194, 22, 79, 0.7);
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out, filter 150ms;
+}
+.btn-grad:hover {
+  filter: brightness(1.05);
+  box-shadow: 0 14px 30px -12px rgba(194, 22, 79, 0.8);
+}
+.btn-grad:active {
+  transform: scale(0.98);
+}
+
+/* Range slider for pricing */
+.range {
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--pink-500) var(--fill, 0%),
+    var(--pink-100) var(--fill, 0%)
+  );
+  cursor: pointer;
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #fff;
+  border: 6px solid var(--pink-500);
+  box-shadow: 0 6px 14px -6px rgba(194, 22, 79, 0.8);
+  transition: transform 120ms ease-out;
+}
+.range:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #fff;
+  border: 6px solid var(--pink-500);
+}
+.range:focus-visible {
+  outline: 2px solid var(--pink-400);
+  outline-offset: 6px;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pop-in {
+  display: inline-block;
+  animation: pop-in 160ms ease-out both;
+}
+
+/* Gentle float for hero chips */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.float {
+  animation: float 4.5s ease-in-out infinite;
+}
+.float-slow {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* FAQ disclosure marker */
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary .plus {
+  transition: transform 180ms ease-out;
+}
+.faq[open] summary .plus {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .float,
+  .float-slow {
+    animation: none !important;
+  }
+}
+
+/* 3D hero stage. The parallax delta arrives as custom properties so the
+   whole effect can be switched off in CSS for small screens, where a tilted
+   layout just clips. */
+.stage-3d {
+  transform-style: preserve-3d;
+  transform: rotateX(calc(9deg + var(--rx, 0deg)))
+    rotateY(calc(-14deg + var(--ry, 0deg))) rotateZ(1.5deg);
+  transition: transform 300ms ease-out;
+  will-change: transform;
+}
+
+@media (max-width: 860px) {
+  .stage-3d {
+    transform: none;
+  }
+  .stage-3d > * {
+    transform: none !important;
+    box-shadow: 0 30px 50px -30px rgba(10, 2, 6, 0.5) !important;
+  }
+  .stage-3d .lift {
+    position: static;
+    width: 100%;
+    margin-top: 0.75rem;
+  }
+  .stage-3d .lift-hide {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Landing page (app/page.tsx). Burmese-first.
+   Poppins carries Latin and numerals; Noto Sans Myanmar carries Myanmar.
+   Myanmar stacks marks above and below the line, so headings never
+   go under 1.5 leading and nothing here gets negative tracking.
+   --------------------------------------------------------------- */
+.lp {
+  font-family: var(--font-poppins), var(--font-myanmar), system-ui, sans-serif;
+  font-weight: 500; /* Myanmar reads thin at 400 next to Poppins */
+  line-height: 1.75;
+  letter-spacing: 0;
+}
+.lp :is(h1, h2, h3) {
+  line-height: 1.55;
+  letter-spacing: 0;
+  font-weight: 700;
+}
+.lp .num {
+  font-family: var(--font-poppins), var(--font-myanmar), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.lp .btn-primary {
+  background: linear-gradient(135deg, var(--pink-500), var(--pink-600));
+  color: #fff;
+  box-shadow: 0 10px 22px -12px rgba(194, 22, 79, 0.75);
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+.lp .btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px -12px rgba(194, 22, 79, 0.85);
+}
+.lp .btn-primary:active {
+  transform: translateY(0) scale(0.98);
+}
+.lp .dots {
+  background-image: radial-gradient(var(--pink-200) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+@keyframes lp-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.lp .rise { animation: lp-rise 600ms cubic-bezier(.22, 1, .36, 1) both; }
+.lp .rise-2 { animation-delay: 120ms; }
+.lp .rise-3 { animation-delay: 240ms; }
+
+/* Hero live cards: a slow bob, staggered. Off under reduced motion. */
+@keyframes lp-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.lp .float { animation: lp-float 5s ease-in-out infinite; }
+.lp .float-delay { animation-delay: -1.6s; }
+.lp .float-delay-2 { animation-delay: -3.2s; }
+@media (prefers-reduced-motion: reduce) {
+  .lp .float { animation: none !important; }
+}
+
+/* How-it-works tabs */
+@keyframes how-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes how-swap {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+.lp .how-swap { animation: how-swap 320ms cubic-bezier(.22, 1, .36, 1) both; }
+
+/* Printer art: the receipt feeds out once, then rests. */
+@keyframes lp-receipt {
+  from { transform: translateY(40%) scaleY(.4); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.lp .lp-receipt { animation: lp-receipt 1.1s cubic-bezier(.22, 1, .36, 1) .3s both; }
