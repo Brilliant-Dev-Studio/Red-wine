@@ -39,7 +39,7 @@ nextjs-portal{display:none!important}
 
       {/* devices — bottom left (the phone layout puts the profile picture bottom-centre) */}
       {/* eslint-disable-next-line @next/next/no-img-element -- one-off export page */}
-      <img src="/placeholder/hero-devices.png" alt="" className="absolute left-[18px] top-[96px] w-[268px] mix-blend-multiply" />
+      <img src="/hero/pos-devices.avif" alt="" className="absolute left-[18px] top-[96px] w-[268px] mix-blend-multiply" />
 
       {/* words — top centre, clear of the profile picture */}
       <div className="absolute inset-x-0 top-[18px] flex flex-col items-center text-center">
