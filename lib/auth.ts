@@ -11,8 +11,20 @@ import { db } from "./db";
  * account from the main dashboard. Public email sign-up is therefore
  * disabled; accounts are created with the admin plugin's createUser.
  */
+// Besides BETTER_AUTH_URL, trust this deployment's own Vercel hostnames
+// (production alias, branch URL, per-deployment URL), so sign-in works on
+// previews too. Vercel sets these system variables at build and run time.
+const vercelOrigins = [
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  process.env.VERCEL_BRANCH_URL,
+  process.env.VERCEL_URL,
+]
+  .filter((host): host is string => Boolean(host))
+  .map((host) => `https://${host}`);
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg" }),
+  trustedOrigins: vercelOrigins,
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,
