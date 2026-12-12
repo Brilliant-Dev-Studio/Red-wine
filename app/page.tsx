@@ -1,17 +1,11 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { getPackagePrices } from "@/lib/package-price";
+import { fmtMMK, PACKAGE_NAME, PERIODS, perMonth, periodLabel, STANDARD_PERIOD, STAFF_LIMITS } from "@/lib/pricing";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DownloadButtons } from "./_components/landing/download-buttons";
-import { MobileMenu } from "./_components/landing/mobile-menu";
-import { DeviceCluster, DevicesArt, PrinterArt, SegmentPreview } from "./_components/landing/mocks";
-
-// Temporary: show the reference device photo in the hero instead of the CSS
-// drawing, but only where the file exists. It is a local-only placeholder
-// (git-ignored: another company's marketing image), so a fresh clone falls
-// back to <DeviceCluster /> automatically.
-const SHOW_PLACEHOLDER_HERO = existsSync(join(process.cwd(), "public/placeholder/hero-devices.png"));
+import { payApps, SiteFooter, SiteHeader } from "./_components/landing/site-chrome";
+import { DevicesArt, PrinterArt, SegmentPreview } from "./_components/landing/mocks";
 
 /* ---------- small pieces ---------- */
 
@@ -51,15 +45,6 @@ function PrimaryButton({ children, className = "" }: { children: ReactNode; clas
   );
 }
 
-function Logo({ light = false }: { light?: boolean }) {
-  return (
-    <span className="text-[22px] font-bold tracking-tight">
-      <span className={light ? "text-white" : "text-pink-500"}>easy</span>
-      <span className={light ? "text-pink-200" : "text-pink-950"}>POS</span>
-    </span>
-  );
-}
-
 const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 const card =
   "group overflow-hidden rounded-[28px] bg-white ring-1 ring-black/[.06] shadow-[0_1px_0_rgba(28,4,16,.03)] transition-[transform,box-shadow] duration-300 ease-out";
@@ -72,11 +57,6 @@ function FeatureIcon({ d, tone }: { d: string; tone: string }) {
   );
 }
 
-const navLinks: [string, string][] = [
-  ["လုပ်ဆောင်ချက်", "#features"],
-  ["ဈေးနှုန်း", "#pricing"],
-  ["မေးခွန်း", "#faq"],
-];
 const eyebrow = "text-[13px] font-semibold uppercase tracking-[.14em] text-pink-600";
 const h2 = "text-[clamp(1.6rem,3vw,2.25rem)] text-pink-950";
 const lead = "text-[16px] text-ink-dim sm:text-[17px]";
@@ -89,7 +69,7 @@ const segments = [
     tone: { bg: "from-pink-100 to-pink-50", icon: "bg-pink-500", ring: "hover:ring-pink-300", link: "text-pink-600" },
     name: "လက်လီဆိုင်",
     line: "ကောင်တာမှာ မြန်မြန်ရောင်း၊ stock အလိုအလျောက် လျော့။",
-    points: ["Barcode နဲ့ ရောင်း", "Stock နဲ့ ကုန်ခါနီး သတိပေး", "ဆိုင်ခွဲ အများကြီး"],
+    points: ["Barcode နဲ့ ရောင်း", "Stock နဲ့ ကုန်ခါနီး သတိပေး", "ဆိုင်ခွဲ အများကြီး", "အကြွေး နဲ့ ဖောက်သည် စာရင်း"],
     examples: ["ကုန်စုံ", "ဖုန်းဆိုင်", "အဝတ်အထည်", "ဆေးဆိုင်"],
     d: "M3 4h2l2.2 10.5a1.5 1.5 0 001.5 1.2h8.6a1.5 1.5 0 001.5-1.1L21 8H6.2M9 20h.01M17 20h.01",
   },
@@ -98,18 +78,9 @@ const segments = [
     tone: { bg: "from-sky-100 to-sky-50", icon: "bg-sky-500", ring: "hover:ring-sky-300", link: "text-sky-700" },
     name: "အွန်လိုင်းရှော့ပ်",
     line: "Facebook၊ Viber၊ TikTok အော်ဒါတွေကို တစ်နေရာတည်းမှာ။",
-    points: ["အော်ဒါနဲ့ ပို့ဆောင်မှု status", "COD နဲ့ ပို့ခ မှတ်တမ်း", "ဆိုင်နဲ့ stock တစ်ခုတည်း"],
+    points: ["အော်ဒါနဲ့ ပို့ဆောင်မှု status", "COD နဲ့ ပို့ခ မှတ်တမ်း", "ဆိုင်နဲ့ stock တစ်ခုတည်း", "QR pay wallet အလိုက် စာရင်း"],
     examples: ["Facebook page", "Live ရောင်း", "Delivery"],
     d: "M4 7h16l-1.5 11a2 2 0 01-2 1.7H7.5a2 2 0 01-2-1.7L4 7zM9 7V5a3 3 0 016 0v2",
-  },
-  {
-    kind: "service" as const,
-    tone: { bg: "from-emerald-100 to-emerald-50", icon: "bg-emerald-500", ring: "hover:ring-emerald-300", link: "text-emerald-700" },
-    name: "ဝန်ဆောင်မှု လုပ်ငန်း",
-    line: "Ticket ဖွင့်၊ ဝန်ထမ်းချိတ်၊ commission အလိုအလျောက်။",
-    points: ["Walk-in နဲ့ ချိန်းဆို တန်းစီ", "ဝန်ထမ်းအလိုက် commission", "ဖောက်သည် မှတ်စု"],
-    examples: ["Salon", "Spa", "ပြုပြင်ရေး", "ဆေးခန်း"],
-    d: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.5a3 3 0 010 5.5M18 19a6 6 0 00-2.5-4.8",
   },
 ];
 
@@ -117,14 +88,6 @@ const segments = [
 const chip = "rounded-full px-3 py-1 text-[12.5px] font-semibold";
 
 // Official app icons from each bank's App Store listing (public/payments).
-const payApps: [string, string][] = [
-  ["KBZPay", "kbzpay"],
-  ["WavePay", "wavepay"],
-  ["AYA Pay", "ayapay"],
-  ["CB Pay", "cbpay"],
-  ["UAB Pay", "uabpay"],
-];
-
 const features: { t: string; b: string; d: string; tone: string; tint: string; visual: ReactNode }[] = [
   {
     t: "အရောင်း report",
@@ -214,8 +177,8 @@ const features: { t: string; b: string; d: string; tone: string; tint: string; v
     ),
   },
   {
-    t: "ဝန်ထမ်း commission",
-    b: "Ticket ပြီးတိုင်း ဝန်ထမ်းအလိုက် commission အလိုအလျောက် တွက်တယ်။",
+    t: "ဝန်ထမ်းအလိုက် အရောင်း",
+    b: "ဘယ်ဝန်ထမ်း ဘယ်လောက် ရောင်းလဲ သိရတယ်။ တစ်ယောက်ချင်း PIN နဲ့ ဝင်ပြီး လုပ်ခွင့် သီးသန့်။",
     d: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 19a6 6 0 0112 0M16 5.5a3 3 0 010 5.5M18 19a6 6 0 00-2.5-4.8",
     tone: "bg-violet-500",
     tint: "from-violet-50 to-white",
@@ -262,86 +225,38 @@ const features: { t: string; b: string; d: string; tone: string; tint: string; v
   },
 ];
 
-const footerCols: { h: string; links: [string, string][] }[] = [
-  { h: "Product", links: [["လုပ်ဆောင်ချက်", "#features"], ["ဈေးနှုန်း", "#pricing"], ["မေးခွန်း", "#faq"]] },
-  { h: "လုပ်ငန်းအမျိုးအစား", links: [["လက်လီဆိုင်", "#business"], ["အွန်လိုင်းရှော့ပ်", "#business"], ["ဝန်ဆောင်မှု လုပ်ငန်း", "#business"]] },
-  { h: "Account", links: [["ဝင်ရန်", "/login"], ["အကောင့်ဖွင့်", "/login"], ["၅ ရက် အခမဲ့ စမ်း", "/login"]] },
+/** What every shop gets with the package. Accounts come from STAFF_LIMITS. */
+const packageAccounts: [string, number, string][] = [
+  ["ဆိုင်ရှင်", 1, "အကုန် ကြည့်၊ အကုန် ပြင်"],
+  ["မန်နေဂျာ", STAFF_LIMITS.manager, "Report၊ stock နဲ့ ဈေးနှုန်း စီမံ"],
+  ["ငွေကိုင်", STAFF_LIMITS.cashier, "PIN နဲ့ ဝင်ပြီး ရောင်းရုံ"],
 ];
-
-// TODO(pricing): placeholder names, prices and limits — confirm before launch.
-const plans = [
-  {
-    name: "Starter",
-    for: "စတင်ခါစ ဆိုင်ငယ်လေးတွေအတွက်",
-    price: "15,000",
-    featured: false,
-    items: ["ဆိုင် ၁ ဆိုင်၊ ဝန်ထမ်း ၂ ယောက်", "အရောင်း၊ ဘောက်ချာ၊ stock", "QR pay wallet အလိုက် မှတ်တမ်း", "နေ့စဉ် report"],
-  },
-  {
-    name: "Business",
-    for: "ဝန်ထမ်းနဲ့ အွန်လိုင်းအရောင်း ရှိတဲ့ဆိုင်",
-    price: "30,000",
-    featured: true,
-    items: ["ဆိုင် ၁ ဆိုင်၊ ဝန်ထမ်း မကန့်သတ်", "Starter ပါတာ အားလုံး", "အွန်လိုင်း အော်ဒါနဲ့ ပို့ဆောင်မှု", "ဝန်ထမ်း commission", "ဖောက်သည် မှတ်တမ်း"],
-  },
-  {
-    name: "Pro",
-    for: "ဆိုင်ခွဲ အများကြီးရှိတဲ့ လုပ်ငန်း",
-    price: "60,000",
-    featured: false,
-    items: ["ဆိုင်ခွဲ ၅ ဆိုင်အထိ", "Business ပါတာ အားလုံး", "ဆိုင်ခွဲ အားလုံး report တစ်နေရာ", "ဝန်ထမ်း လုပ်ခွင့် အသေးစိတ်", "ဦးစားပေး support"],
-  },
+const packageFeatures = [
+  "အရောင်း၊ ဘောက်ချာ၊ stock",
+  "QR pay wallet အလိုက် မှတ်တမ်း",
+  "အွန်လိုင်း အော်ဒါနဲ့ ပို့ဆောင်မှု",
+  "ဖောက်သည် နဲ့ အကြွေး မှတ်တမ်း",
+  "နေ့စဉ် report",
+  "ဝန်ထမ်း လုပ်ခွင့် အသေးစိတ်",
 ];
 
 const faqs = [
   { q: "စက်ပစ္စည်း သီးသန့် ဝယ်ရမလား?", a: "မလိုပါဘူး။ ရှိပြီးသား ဖုန်း၊ tablet၊ laptop ရဲ့ browser မှာ အခုပဲ သုံးလို့ရပါတယ်။ iOS နဲ့ Android app လည်း မကြာခင် ထွက်ပါမယ်။ Printer မရှိရင် ဘောက်ချာကို ပုံအဖြစ် ပို့လို့ရပါတယ်။" },
   { q: "ဆိုင်နဲ့ အွန်လိုင်း နှစ်မျိုးလုံး ရောင်းရင် stock ဘယ်လို ကိုက်လဲ?", a: "Stock စာရင်း တစ်ခုတည်း သုံးပါတယ်။ ကောင်တာမှာ ရောင်းရော၊ Facebook အော်ဒါ ထည့်ရော အရေအတွက် ချက်ချင်း လျော့လို့ ရှိတာထက် ပိုမရောင်းမိပါဘူး။" },
-  { q: "ပစ္စည်းရော ဝန်ဆောင်မှုရော တစ်ဆိုင်တည်းမှာ ရောင်းလို့ရလား?", a: "ရပါတယ်။ Salon မှာ ဆံပင်ညှပ်ခနဲ့ shampoo ကို ticket တစ်ခုထဲမှာ ရောင်းလို့ရပါတယ်။ ပစ္စည်းအတွက် stock၊ ဝန်ဆောင်မှုအတွက် commission ကို မှတ်ပေးပါတယ်။" },
   { q: "ငွေလွှဲတွေကို ဘယ်လို စီမံလဲ?", a: "ငွေရှင်းချိန်မှာ slip ပုံ တွဲထားလိုက်ပါ။ ငွေဝင်ကြောင်း အတည်ပြုတဲ့အထိ ‘စောင့်ဆဲ’ နဲ့ ရှိနေပြီး အတည်ပြုမှ ဝင်ငွေထဲ ထည့်တွက်ပါတယ်။" },
   { q: "ဝန်ထမ်းတိုင်း report ကို မြင်ရလား?", a: "မမြင်ရပါဘူး။ ဝန်ထမ်းတစ်ယောက်ချင်းစီ ဘာလုပ်ခွင့်ရှိလဲ ပိုင်ရှင်က သတ်မှတ်ပေးလို့ရပါတယ်။" },
-  { q: "အချိန်မရွေး ရပ်လို့ရလား?", a: "ရပါတယ်။ ရပ်လိုက်ရင် နောက်လအတွက် ငွေ မကောက်တော့ပါဘူး။" },
+  { q: "အချိန်မရွေး ရပ်လို့ရလား?", a: "ရပါတယ်။ ၃ လ၊ ၆ လ ဒါမှမဟုတ် ၁ နှစ် ကြိုပေးထားတဲ့ ကာလ ကုန်တဲ့အခါ သက်တမ်း မတိုးရင် ငွေ ထပ် မကောက်ပါဘူး။" },
 ];
 
 /* ---------- page ---------- */
 
-export default function Home() {
+export default async function Home() {
+  const prices = await getPackagePrices();
+  // Savings are measured against the shortest period's monthly rate.
+  const baseMonthly = perMonth(prices[PERIODS[0]], PERIODS[0]);
   return (
     <div className="lp flex flex-1 flex-col bg-[#faf8f6] text-pink-950">
-      {/* NAV */}
-      <header className="sticky top-0 z-40 border-b border-black/[.06] bg-[#faf8f6]/80 backdrop-blur-xl backdrop-saturate-150">
-        <nav className={`${wrap} flex h-20 items-center gap-6`}>
-          <Link href="/" aria-label="EasyPOS" className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-pink-500 to-pink-600 text-white shadow-[0_8px_16px_-8px_rgba(194,22,79,.8)]">
-              <Icon d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" className="h-[18px] w-[18px]" />
-            </span>
-            <Logo />
-          </Link>
-
-          <div className="ml-8 hidden items-center gap-1 lg:flex">
-            {navLinks.map(([label, href]) => (
-              <a
-                key={href}
-                href={href}
-                className="group relative rounded-full px-4 py-2 text-[15px] font-medium text-[#141012] transition-colors hover:text-pink-600"
-              >
-                {label}
-                <span className="absolute inset-x-4 bottom-1 h-[2px] origin-left scale-x-0 rounded-full bg-pink-500 transition-transform duration-200 ease-out group-hover:scale-x-100" />
-              </a>
-            ))}
-          </div>
-
-          <div className="ml-auto flex items-center gap-2">
-            <Link
-              href="/login"
-              className="hidden items-center gap-2 rounded-full px-4 py-2.5 text-[15px] font-medium text-[#141012] transition-colors hover:bg-white hover:text-pink-600 sm:flex"
-            >
-              <Icon d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" className="h-[18px] w-[18px]" />
-              ဝင်ရန်
-            </Link>
-            <MobileMenu links={navLinks} />
-          </div>
-        </nav>
-      </header>
+      <SiteHeader />
 
       <main className="flex-1">
         {/* HERO — devices left, words right */}
@@ -349,22 +264,17 @@ export default function Home() {
           <div className={`${wrap} grid items-center gap-12 py-16 sm:py-20 lg:min-h-[85svh] lg:grid-cols-[1.25fr_1fr] lg:gap-20 lg:py-20`}>
             <div className="relative order-2 lg:order-1">
               <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[80%] w-[90%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-pink-200/60 via-pink-100/50 to-transparent blur-3xl" />
-              {/* TODO(before launch): this is StoreHub's marketing image, with their
-                  logo on the devices — a local placeholder only. Replace it with an
-                  EasyPOS product photo, or switch back to <DeviceCluster /> (the CSS
-                  drawing in _components/landing/mocks.tsx). Never ship this file. */}
-              {SHOW_PLACEHOLDER_HERO ? (
+              {/* Real photo (CC0, see public/hero/CREDITS.txt). */}
+              <div className="rise relative mx-auto aspect-[4/3] w-full max-w-[640px] overflow-hidden rounded-[28px] shadow-[0_40px_80px_-40px_rgba(28,4,16,.45)] ring-1 ring-black/5 sm:mx-10 sm:w-auto lg:mx-8">
                 <Image
-                  src="/placeholder/hero-devices.png"
-                  alt="EasyPOS ကို POS စက်၊ tablet၊ laptop နဲ့ ဖုန်းမှာ သုံးနေပုံ"
-                  width={1024}
-                  height={1024}
+                  src="/hero/shop-counter.jpg"
+                  alt="လူစည်နေတဲ့ ဆိုင်ကောင်တာမှာ ဝန်ထမ်းက ဖောက်သည်တွေကို ရောင်းပေးနေပုံ"
+                  fill
                   priority
-                  className="rise relative mx-auto w-full max-w-[640px] mix-blend-multiply"
+                  sizes="(min-width: 1024px) 640px, (min-width: 640px) 80vw, 100vw"
+                  className="object-cover"
                 />
-              ) : (
-                <DeviceCluster />
-              )}
+              </div>
 
               {/* live cards floating over the devices */}
               <div className="float absolute left-0 top-[6%] hidden items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 shadow-[0_20px_40px_-20px_rgba(28,4,16,.35)] ring-1 ring-black/5 backdrop-blur sm:flex">
@@ -405,7 +315,7 @@ export default function Home() {
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-pink-500 text-white">
                   <Icon d="M5 12.5l4.5 4.5L19 7.5" className="h-3.5 w-3.5" />
                 </span>
-                လက်လီ · အွန်လိုင်း · ဝန်ဆောင်မှု လုပ်ငန်းတွေအတွက်
+                လက်လီဆိုင် နဲ့ အွန်လိုင်းရှော့ပ်တွေအတွက်
               </p>
               <h1 className="rise rise-2 mt-5 text-[clamp(1.75rem,3.4vw,2.6rem)] !leading-[1.5] text-[#141012]">
                 ကိုယ့်ဆိုင်ကို
@@ -420,12 +330,12 @@ export default function Home() {
                 </span>
               </h1>
               <p className="rise rise-3 mt-5 max-w-[34rem] text-[17px] text-[#4a3d43]">
-                ကောင်တာက အရောင်း၊ Facebook အော်ဒါ၊ ဝန်ဆောင်မှု ticket အားလုံးကို
+                ကောင်တာက အရောင်း၊ Facebook အော်ဒါ အားလုံးကို
                 stock တစ်ခု၊ စာရင်းတစ်ခုတည်းနဲ့ စီမံ။ <span className="whitespace-nowrap">ရှိပြီးသား ဖုန်း၊</span> tablet၊
                 ကွန်ပျူတာနဲ့ <span className="whitespace-nowrap">ဒီနေ့ပဲ စလို့ရတယ်။</span>
               </p>
               <div className="rise rise-3 mt-8 flex flex-wrap gap-3">
-                <PrimaryButton className="min-w-[11rem]">၅ ရက် အခမဲ့ စမ်းမယ်</PrimaryButton>
+                <PrimaryButton className="min-w-[11rem]">၁၄ ရက် အခမဲ့ စမ်းမယ်</PrimaryButton>
                 <a
                   href="#pricing"
                   className="inline-flex min-w-[9rem] items-center justify-center rounded-full bg-[#141012] px-7 py-3.5 text-[15px] font-semibold text-white transition-transform duration-150 hover:-translate-y-0.5 active:scale-[.98]"
@@ -474,24 +384,24 @@ export default function Home() {
           </div>
         </section>
 
-        {/* WHO IT'S FOR — brand band with the three target businesses */}
+        {/* WHO IT'S FOR — brand band with the two target businesses, then what they share */}
         <section id="business" className="relative scroll-mt-20 pb-6">
           <div aria-hidden className="absolute inset-x-0 top-0 h-[260px] rounded-br-[80px] bg-gradient-to-br from-pink-500 to-pink-600 sm:rounded-br-[140px]" />
           <div className={`${wrap} relative pt-14`}>
             <div className="text-center">
-              <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] text-white">လုပ်ငန်း ၃ မျိုးအတွက် တစ်ခုတည်း</h2>
-              <p className="mt-2 text-[15px] text-pink-100">ကိုယ့်လုပ်ငန်းနဲ့ ကိုက်တဲ့ mode ကို ရွေးပြီး စသုံးပါ</p>
+              <h2 className="text-[clamp(1.4rem,2.6vw,2rem)] text-white">ဆိုင်ရော အွန်လိုင်းရော တစ်ခုတည်းနဲ့</h2>
+              <p className="mt-2 text-[15px] text-pink-100">ကောင်တာမှာ ရောင်းရင်ဖြစ်ဖြစ်၊ Facebook က ရောင်းရင်ဖြစ်ဖြစ်</p>
             </div>
-            <ul className="mt-10 grid gap-6 md:grid-cols-3">
+            <ul className="mx-auto mt-10 grid max-w-5xl gap-6 md:grid-cols-2">
               {segments.map((g) => (
                 <li
                   key={g.name}
                   className={`group flex flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_28px_56px_-34px_rgba(28,4,16,.55)] ring-1 ring-black/5 transition-[transform,box-shadow] duration-300 ease-out hover:ring-2 ${g.tone.ring}`}
                 >
                   {/* preview */}
-                  <div className={`relative flex h-44 items-center justify-center bg-gradient-to-br px-6 ${g.tone.bg}`}>
+                  <div className={`relative flex h-48 items-center justify-center bg-gradient-to-br px-6 ${g.tone.bg}`}>
                     <div aria-hidden className="dots absolute inset-0 opacity-40" />
-                    <div className="relative w-full transition-transform duration-300 ease-out">
+                    <div className="relative flex w-full justify-center transition-transform duration-300 ease-out">
                       <SegmentPreview kind={g.kind} />
                     </div>
                     <span className={`absolute -bottom-6 left-7 grid h-12 w-12 place-items-center rounded-2xl text-white shadow-[0_10px_20px_-8px_rgba(28,4,16,.45)] ring-4 ring-white ${g.tone.icon}`}>
@@ -503,9 +413,9 @@ export default function Home() {
                   <div className="flex flex-1 flex-col px-7 pb-7 pt-10">
                     <h3 className="text-[20px]">{g.name}</h3>
                     <p className="mt-1 text-[14.5px] text-ink-dim">{g.line}</p>
-                    <ul className="mt-5 space-y-2.5">
+                    <ul className="mt-5 grid gap-x-4 gap-y-2.5 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
                       {g.points.map((p) => (
-                        <li key={p} className="flex items-center gap-2.5 text-[14.5px]">
+                        <li key={p} className="flex items-start gap-2.5 text-[14.5px] leading-[1.6]">
                           <Check />
                           {p}
                         </li>
@@ -518,7 +428,7 @@ export default function Home() {
                         </span>
                       ))}
                     </div>
-                    <a href="#features" className={`mt-auto inline-flex items-center gap-1.5 pt-6 text-[14.5px] font-semibold ${g.tone.link}`}>
+                    <a href="#features" className={`mt-auto inline-flex min-h-11 items-center gap-1.5 pt-6 text-[14.5px] font-semibold ${g.tone.link}`}>
                       လုပ်ဆောင်ချက်တွေ ကြည့်မယ်
                       <Icon d="M5 12h14M13 6l6 6-6 6" className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                     </a>
@@ -526,6 +436,36 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+
+            {/* both at once: one stock for the counter and the page */}
+            <div className="mx-auto mt-6 grid max-w-5xl items-center gap-6 rounded-[28px] bg-[#141012] p-6 text-white sm:p-8 md:grid-cols-[1.1fr_1fr] md:gap-10">
+              <div>
+                <p className="text-[13px] font-semibold uppercase tracking-[.12em] text-pink-300">ဆိုင် + အွန်လိုင်း</p>
+                <h3 className="mt-2 text-[clamp(1.15rem,2vw,1.4rem)] leading-[1.6]">နှစ်မျိုးလုံး ရောင်းလား? Stock တစ်ခုတည်းပဲ</h3>
+                <p className="mt-2 text-[14.5px] leading-[1.7] text-white/70">
+                  ကောင်တာမှာ ရောင်းရော၊ Facebook အော်ဒါ ထည့်ရော လက်ကျန် ချက်ချင်း လျော့တယ်။ ရှိတာထက် ပိုမရောင်းမိဘူး၊ စာရင်း နှစ်ခု ကိုက်စရာ မလိုဘူး။
+                </p>
+              </div>
+              <ol className="grid gap-2 text-[14px]" aria-label="Stock လျော့ပုံ ဥပမာ">
+                {[
+                  ["bg-pink-500", "ကောင်တာမှာ ရောင်း", "−1", "23 → 22"],
+                  ["bg-sky-500", "Facebook အော်ဒါ", "−2", "22 → 20"],
+                ].map(([dot, what, n, after]) => (
+                  <li key={what} className="flex items-center gap-3 rounded-2xl bg-white/[.06] px-4 py-3 ring-1 ring-white/10">
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
+                    <span className="min-w-0 flex-1">{what}</span>
+                    <span className="num font-semibold text-pink-200">{n}</span>
+                    <span className="num whitespace-nowrap text-white/60">{after}</span>
+                  </li>
+                ))}
+                <li className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 text-pink-950">
+                  <span className="font-semibold">Coca-Cola 1.25L</span>
+                  <span className="whitespace-nowrap">
+                    <span className="num font-bold">20</span> ခု ကျန်
+                  </span>
+                </li>
+              </ol>
+            </div>
           </div>
         </section>
 
@@ -602,59 +542,89 @@ export default function Home() {
           ))}
         </section>
 
-        {/* PRICING — three plans
-            TODO: plan names, prices and limits are placeholders; confirm before launch. */}
+        {/* PRICING — one package, paid for 3 / 6 / 12 months, each shown with its monthly rate */}
         <section id="pricing" className="scroll-mt-20 bg-pink-50/60 py-24">
           <div className={wrap}>
             <div className="mx-auto max-w-2xl text-center">
               <p className={eyebrow}>Pricing</p>
-              <h2 className={`${h2} mt-3`}>လုပ်ငန်းအရွယ်နဲ့ ကိုက်တဲ့ plan ရွေးပါ</h2>
-              <p className={`${lead} mt-3`}>Plan တိုင်း ၅ ရက် အခမဲ့ စမ်းလို့ရတယ်။ ကတ် မလိုဘူး။</p>
+              <h2 className={`${h2} mt-3`}>Package တစ်ခုတည်း၊ အကုန်ပါ</h2>
+              <p className={`${lead} mt-3`}>၁၄ ရက် အခမဲ့ စမ်းလို့ရတယ်။ ကတ် မလိုဘူး။</p>
             </div>
 
-            <div className="mx-auto mt-12 grid max-w-5xl items-stretch gap-5 lg:grid-cols-3">
-              {plans.map((pl) => (
-                <article
-                  key={pl.name}
-                  className={`relative flex flex-col rounded-[28px] p-7 sm:p-8 ${
-                    pl.featured
-                      ? "bg-[#141012] text-white shadow-[0_40px_80px_-40px_rgba(28,4,16,.7)]"
-                      : "bg-white ring-1 ring-black/[.06]"
-                  }`}
-                >
-                  {pl.featured ? (
-                    <span className="absolute right-6 top-6 rounded-full bg-pink-500 px-3 py-1 text-[12px] font-semibold text-white">
-                      အကြံပြု
-                    </span>
-                  ) : null}
-                  <p className={`text-[15px] font-semibold ${pl.featured ? "text-pink-300" : "text-pink-600"}`}>{pl.name}</p>
-                  <p className={`mt-1 text-[14px] ${pl.featured ? "text-white/70" : "text-ink-dim"}`}>{pl.for}</p>
-                  <p className="mt-5 flex items-baseline gap-1.5">
-                    <span className="num text-[2.4rem] font-bold leading-none">{pl.price}</span>
-                    <span className={`text-[14px] ${pl.featured ? "text-white/70" : "text-ink-dim"}`}>ကျပ် / လ</span>
-                  </p>
-                  <Link
-                    href="/login"
-                    className={`mt-6 inline-flex w-full items-center justify-center rounded-full px-6 py-3 text-[15px] font-semibold ${
-                      pl.featured ? "btn-primary" : "bg-[#141012] text-white"
+            <div className="mx-auto mt-12 grid max-w-5xl items-stretch gap-4 sm:gap-5 md:grid-cols-3">
+              {PERIODS.map((m) => {
+                const featured = m === STANDARD_PERIOD;
+                const monthly = perMonth(prices[m], m);
+                const save = (baseMonthly - monthly) * m;
+                return (
+                  <article
+                    key={m}
+                    className={`relative flex flex-col rounded-[28px] p-6 sm:p-7 ${
+                      featured ? "bg-[#141012] text-white shadow-[0_40px_80px_-40px_rgba(28,4,16,.7)]" : "bg-white ring-1 ring-black/[.06]"
                     }`}
                   >
-                    ၅ ရက် အခမဲ့ စမ်းမယ်
-                  </Link>
-                  <ul className={`mt-7 space-y-3 border-t pt-6 ${pl.featured ? "border-white/10" : "border-black/[.06]"}`}>
-                    {pl.items.map((t) => (
-                      <li key={t} className="flex items-start gap-3 text-[14.5px]">
-                        <span className={`mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full ${pl.featured ? "bg-pink-500 text-white" : "bg-pink-100 text-pink-600"}`}>
-                          <Icon d="M5 12.5l4.5 4.5L19 7.5" className="h-3 w-3" />
-                        </span>
-                        {t}
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
+                    {featured ? (
+                      <span className="absolute right-5 top-5 rounded-full bg-pink-500 px-3 py-1 text-[12px] font-semibold text-white">အကြံပြု</span>
+                    ) : null}
+                    <p className={`text-[16px] font-semibold ${featured ? "text-pink-300" : "text-pink-600"}`}>{periodLabel(m)}</p>
+                    <p className="mt-4 flex flex-wrap items-baseline gap-x-1.5">
+                      <span className="num text-[2.3rem] font-bold leading-none">{fmtMMK(prices[m])}</span>
+                      <span className={`text-[14px] ${featured ? "text-white/70" : "text-ink-dim"}`}>ကျပ်</span>
+                    </p>
+                    <p className={`mt-2 text-[14.5px] leading-[1.7] ${featured ? "text-white/80" : "text-ink-dim"}`}>
+                      <span className="whitespace-nowrap">တစ်လ</span> <span className={`num font-semibold ${featured ? "text-white" : "text-pink-950"}`}>{fmtMMK(monthly)}</span>{" "}
+                      <span className="whitespace-nowrap">ကျပ်နှုန်း</span>
+                    </p>
+                    <p className={`mt-1 min-h-[1.7em] text-[13.5px] font-semibold leading-[1.7] ${featured ? "text-emerald-300" : "text-emerald-700"}`}>
+                      {save > 0 ? (
+                        <>
+                          <span className="num">{fmtMMK(save)}</span> <span className="whitespace-nowrap">ကျပ် သက်သာ</span>
+                        </>
+                      ) : null}
+                    </p>
+                    <Link
+                      href="/login"
+                      className={`mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full px-6 py-3 text-[15px] font-semibold ${featured ? "btn-primary" : "bg-[#141012] text-white"}`}
+                    >
+                      ၁၄ ရက် အခမဲ့ စမ်းမယ်
+                    </Link>
+                  </article>
+                );
+              })}
             </div>
-            <p className="mt-8 text-center text-[14px] text-ink-dim">တစ်နှစ်စာ ပေးရင် ၂ လ အခမဲ့ · အချိန်မရွေး plan ပြောင်း၊ ရပ်လို့ရ</p>
+
+            <div className="mx-auto mt-5 grid max-w-5xl gap-6 rounded-[28px] bg-white p-6 ring-1 ring-black/[.06] sm:p-8 md:grid-cols-2 md:gap-10">
+              <div>
+                <h3 className="text-[16px] font-semibold">ဘယ်ကာလ ရွေးရွေး ပါတဲ့ account</h3>
+                <ul className="mt-3 divide-y divide-black/[.06]">
+                  {packageAccounts.map(([role, n, hint]) => (
+                    <li key={role} className="flex items-center gap-4 py-3">
+                      <span className="num grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-pink-50 text-[1.25rem] font-bold">{n}</span>
+                      <span className="min-w-0">
+                        <span className="block text-[15px] font-semibold leading-[1.6]">{role}</span>
+                        <span className="block text-[13.5px] leading-[1.6] text-ink-dim">{hint}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-[16px] font-semibold">{PACKAGE_NAME} မှာ ပါတာ</h3>
+                <ul className="mt-4 space-y-3">
+                  {packageFeatures.map((t) => (
+                    <li key={t} className="flex items-start gap-2.5 text-[14.5px] leading-[1.6]">
+                      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-pink-100 text-pink-600">
+                        <Icon d="M5 12.5l4.5 4.5L19 7.5" className="h-3 w-3" />
+                      </span>
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <p className="mx-auto mt-8 max-w-2xl text-center text-[14px] leading-[1.7] text-ink-dim">
+              ဆိုင်ခွဲ ဖွင့်ရင် ဆိုင်ခွဲတိုင်းမှာ ကိုယ်ပိုင် stock၊ ဝန်ထမ်း နဲ့ package တစ်ခုစီ ပါပါတယ်။
+            </p>
           </div>
         </section>
 
@@ -693,73 +663,14 @@ export default function Home() {
               href="/login"
               className="relative mt-8 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-[15px] font-semibold text-pink-600 shadow-[0_14px_30px_-14px_rgba(28,4,16,.5)] transition-transform duration-150 hover:-translate-y-0.5"
             >
-              ၅ ရက် အခမဲ့ စမ်းမယ်
+              ၁၄ ရက် အခမဲ့ စမ်းမယ်
               <Icon d="M5 12h14M13 6l6 6-6 6" className="h-4 w-4" />
             </Link>
           </div>
         </section>
       </main>
 
-      {/* FOOTER */}
-      <footer className="bg-[#141012] text-white/70">
-        <div className={`${wrap} grid gap-12 pb-12 pt-16 lg:grid-cols-[1.3fr_2fr]`}>
-          {/* brand */}
-          <div>
-            <Link href="/" aria-label="EasyPOS" className="inline-flex items-center gap-2.5">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-pink-500 to-pink-600 text-white">
-                <Icon d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" className="h-[18px] w-[18px]" />
-              </span>
-              <Logo light />
-            </Link>
-            <p className="mt-4 max-w-[22rem] text-[14.5px]">
-              လက်လီဆိုင်၊ အွန်လိုင်းရှော့ပ်နဲ့ ဝန်ဆောင်မှု လုပ်ငန်းတွေအတွက် All-in-One POS။
-            </p>
-            <div className="mt-7">
-              <DownloadButtons />
-            </div>
-          </div>
-
-          {/* link columns */}
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-            {footerCols.map((col) => (
-              <div key={col.h}>
-                <p className="text-[14px] font-semibold text-white">{col.h}</p>
-                <ul className="mt-4 space-y-3 text-[14.5px]">
-                  {col.links.map(([label, href]) => (
-                    <li key={label}>
-                      <a href={href} className="transition-colors hover:text-pink-300">
-                        {label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* QR pay row */}
-        <div className={wrap}>
-          <div className="flex flex-col gap-4 border-t border-white/10 py-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[13.5px]">QR pay တိုင်းကို wallet အလိုက် ခွဲမှတ်</p>
-          <ul className="flex flex-wrap items-center gap-3">
-            {payApps.map(([name, file]) => (
-              <li key={name}>
-                <Image src={`/payments/${file}.png`} alt={name} title={name} width={32} height={32} className="h-8 w-8 rounded-[9px]" />
-              </li>
-            ))}
-          </ul>
-          </div>
-        </div>
-
-        {/* bottom bar */}
-        <div className="border-t border-white/10">
-          <div className={`${wrap} flex flex-col gap-2 py-5 text-[13px] text-white/50 sm:flex-row sm:items-center sm:justify-between`}>
-            <span>© 2026 EasyPOS · ရန်ကုန်</span>
-            <span>Made in Myanmar 🇲🇲</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

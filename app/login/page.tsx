@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { LoginForm } from "./login-form";
+import { LoginTabs } from "./login-tabs";
+import { BagMark } from "@/app/_components/logo";
 
 export const metadata: Metadata = {
   title: "Login — EasyPOS",
@@ -10,15 +11,7 @@ export const metadata: Metadata = {
 function LogoMark({ light = false }: { light?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <span
-        className={`grid h-9 w-9 place-items-center rounded-xl ${
-          light ? "bg-white text-pink-600" : "bg-gradient-to-br from-pink-500 to-pink-600 text-white"
-        }`}
-      >
-        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />
-        </svg>
-      </span>
+      <BagMark size={38} tone={light ? "white" : "brand"} />
       <span className="text-[22px] font-bold tracking-tight">
         <span className={light ? "text-white" : "text-pink-500"}>easy</span>
         <span className={light ? "text-pink-100" : "text-pink-950"}>POS</span>
@@ -80,22 +73,16 @@ export default function LoginPage() {
       </aside>
 
       {/* form */}
-      <div className="flex flex-1 items-center justify-center px-5 py-12">
+      <div className="flex flex-1 items-center justify-center px-5 py-12 short:py-6">
         <div className="w-full max-w-[400px]">
           <Link href="/" className="lg:hidden">
             <LogoMark />
           </Link>
 
-          <h1 className="mt-10 text-[clamp(1.6rem,2.4vw,2rem)] lg:mt-0">ဆိုင်ထဲ ဝင်မယ်</h1>
-          <p className="mt-1 text-[15px] text-ink-dim">စာရင်းသွင်းထားတဲ့ email နဲ့ ဝင်ပါ။</p>
-
-          <LoginForm />
+          <LoginTabs />
 
           <div className="mt-8 rounded-2xl bg-white p-4 text-center text-[14px] ring-1 ring-black/[.06]">
-            အကောင့် မရှိသေးဘူးလား?{" "}
-            <Link href="/login" className="font-semibold text-pink-600 hover:underline">
-              ၅ ရက် အခမဲ့ စမ်းမယ်
-            </Link>
+            အကောင့် မရှိသေးဘူးလား? <span className="font-semibold">EasyPOS ကို ဆက်သွယ်ပြီး ဖွင့်ခိုင်းပါ။</span>
           </div>
 
           <p className="mt-8 text-center text-[13px]">

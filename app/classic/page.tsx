@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Wordmark } from "../_components/logo";
+import { BagMark, Wordmark } from "../_components/logo";
 import { HeroDevices } from "../_components/hero-devices";
 import { ModeSwitch } from "../_components/mode-switch";
 import { PriceSlider } from "../_components/price-slider";
@@ -26,7 +26,7 @@ function Icon({ children, className = "h-6 w-6" }: { children: ReactNode; classN
 
 function Tick() {
   return (
-    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-pink-50 text-pink-text">
+    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-text">
       <Icon className="h-3 w-3">
         <path d="M5 12.5l4.5 4.5L19 7.5" strokeWidth="3" />
       </Icon>
@@ -36,7 +36,7 @@ function Tick() {
 
 function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[13px] font-bold uppercase tracking-[.16em] text-pink-text">
+    <p className="text-[13px] font-bold uppercase tracking-[.16em] text-brand-text">
       {children}
     </p>
   );
@@ -121,7 +121,8 @@ export default function Home() {
     <>
       <header className="sticky top-0 z-40 border-b border-line bg-white/85 backdrop-blur-md">
         <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <Link href="/" aria-label="EasyPOS">
+          <Link href="/" aria-label="easyPOS" className="flex items-center gap-2.5">
+            <BagMark size={34} />
             <Wordmark size={22} />
           </Link>
           <div className="hidden items-center gap-1 md:flex">
@@ -130,11 +131,12 @@ export default function Home() {
               ["ဘယ်လိုသုံးလဲ", "#how"],
               ["ဈေးနှုန်း", "#pricing"],
               ["မေးခွန်းများ", "#faq"],
+              ["ကိုယ်ရေး မူဝါဒ", "/privacy"],
             ].map(([label, href]) => (
               <a
                 key={href}
                 href={href}
-                className="mm-body rounded-full px-3.5 py-2 text-[14px] font-medium text-ink-dim transition-colors hover:text-ink"
+                className="mm-body whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] font-medium text-ink-dim transition-colors hover:text-ink"
               >
                 {label}
               </a>
@@ -163,12 +165,12 @@ export default function Home() {
           <div
             aria-hidden
             className="pointer-events-none absolute -right-40 -top-40 h-[560px] w-[560px] rounded-full opacity-60 blur-[100px]"
-            style={{ background: "radial-gradient(closest-side, var(--pink-200), transparent)" }}
+            style={{ background: "radial-gradient(closest-side, var(--brand-200), transparent)" }}
           />
           <div
             aria-hidden
             className="pointer-events-none absolute -left-40 top-60 h-[420px] w-[420px] rounded-full opacity-50 blur-[100px]"
-            style={{ background: "radial-gradient(closest-side, var(--pink-100), transparent)" }}
+            style={{ background: "radial-gradient(closest-side, var(--brand-100), transparent)" }}
           />
           <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-14 sm:pt-20 lg:grid-cols-[1fr_1.1fr] lg:gap-8">
             <div>
@@ -177,7 +179,7 @@ export default function Home() {
               </p>
               <h1 className="mm mt-3 text-[clamp(1.9rem,4.6vw,3.3rem)]">
                 ရောင်းတာကနေ စာရင်းပိတ်တဲ့အထိ{" "}
-                <span className="bg-gradient-to-r from-pink-600 to-pink-400 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-brand-600 to-brand-400 bg-clip-text text-transparent">
                   ဖုန်းတစ်လုံးနဲ့ ပြီးပြီ
                 </span>
               </h1>
@@ -209,12 +211,12 @@ export default function Home() {
 
         {/* ===== BUSINESS TYPES — brand band ===== */}
         <section className="relative">
-          <div className="absolute inset-x-0 top-0 h-[260px] rounded-br-[64px] bg-gradient-to-br from-pink-600 to-pink-400 sm:h-[280px] sm:rounded-br-[120px]" />
+          <div className="absolute inset-x-0 top-0 h-[260px] rounded-br-[64px] bg-gradient-to-br from-brand-600 to-brand-400 sm:h-[280px] sm:rounded-br-[120px]" />
           <div className="relative mx-auto max-w-6xl px-5 pt-14 text-center sm:pt-16">
             <h2 className="mm text-[clamp(1.4rem,3vw,2.2rem)] text-white">
               လုပ်ငန်း အမျိုးအစား မရွေး သုံးလို့ရပါတယ်
             </h2>
-            <p className="mm-body mx-auto mt-5 inline-block rounded-xl bg-white px-5 py-2.5 text-[15px] font-semibold text-pink-text">
+            <p className="mm-body mx-auto mt-5 inline-block rounded-xl bg-white px-5 py-2.5 text-[15px] font-semibold text-brand-text">
               ပစ္စည်းရောင်းတဲ့ဆိုင်ရော ဝန်ဆောင်မှုဆိုင်ရော
             </p>
             <ul className="mt-10 grid grid-cols-3 gap-3 sm:grid-cols-6 sm:gap-4">
@@ -223,7 +225,7 @@ export default function Home() {
                   key={b.name}
                   className="group flex flex-col items-center gap-3 rounded-2xl bg-white px-2 py-6 shadow-[0_24px_40px_-28px_rgba(28,4,16,.45)] ring-1 ring-line transition-transform duration-200 ease-out hover:-translate-y-1"
                 >
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-pink-50 text-pink-text transition-colors duration-200 group-hover:bg-action group-hover:text-white">
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-text transition-colors duration-200 group-hover:bg-action group-hover:text-white">
                     <Icon>{b.icon}</Icon>
                   </span>
                   <span className="mm-body text-[13px] font-semibold">{b.name}</span>
@@ -246,7 +248,7 @@ export default function Home() {
                 key={f.t}
                 className="group rounded-[20px] bg-white p-7 ring-1 ring-line transition-[box-shadow,transform] duration-200 ease-out hover:-translate-y-1 hover:shadow-[0_28px_50px_-30px_rgba(28,4,16,.4)]"
               >
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-pink-600 to-pink-400 text-white shadow-[0_10px_20px_-10px_rgba(194,22,79,.8)]">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-brand-600 to-brand-400 text-white shadow-[0_10px_20px_-10px_rgba(234,88,12,.8)]">
                   <Icon>{f.icon}</Icon>
                 </span>
                 <h3 className="mm mt-5 text-[17px]">{f.t}</h3>
@@ -276,18 +278,18 @@ export default function Home() {
         {/* ===== ZIGZAG: commission ===== */}
         <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 py-24 lg:grid-cols-2 lg:gap-20">
           <div className="relative">
-            <div aria-hidden className="absolute -inset-6 -z-10 rounded-[40px] bg-pink-50 sm:-inset-10" />
+            <div aria-hidden className="absolute -inset-6 -z-10 rounded-[40px] bg-brand-50 sm:-inset-10" />
             <div className="rounded-[22px] bg-white p-6 shadow-[0_40px_70px_-40px_rgba(28,4,16,.4)] ring-1 ring-line">
               <div className="flex items-center justify-between">
                 <p className="mm text-[15px]">ဒီနေ့ Commission</p>
-                <span className="mm-body rounded-full bg-pink-50 px-2.5 py-1 text-[11.5px] font-semibold text-pink-text">
+                <span className="mm-body rounded-full bg-brand-50 px-2.5 py-1 text-[11.5px] font-semibold text-brand-text">
                   Shift ပိတ်ရန် အဆင်သင့်
                 </span>
               </div>
               <ul className="mt-5 space-y-4">
                 {staff.map((s, i) => (
                   <li key={s.name} className="flex items-center gap-3">
-                    <span className="mm-body grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-pink-600 to-pink-400 text-[13px] font-bold text-white">
+                    <span className="mm-body grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-brand-400 text-[13px] font-bold text-white">
                       {s.ini}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -298,7 +300,7 @@ export default function Home() {
                         </span>
                         <span className="tnum text-[14px] font-bold">{s.amount}</span>
                       </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-pink-100">
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-brand-100">
                         <span className="block h-full rounded-full bg-action" style={{ width: `${s.pct}%` }} />
                       </div>
                       <span className="mm-body text-[11.5px] text-ink-dim">Ticket {s.tickets} ခု</span>
@@ -330,7 +332,7 @@ export default function Home() {
         <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 lg:grid-cols-2 lg:gap-20">
           <div className="lg:order-2">
             <div className="relative">
-              <div aria-hidden className="absolute -inset-6 -z-10 rounded-[40px] bg-pink-50 sm:-inset-10" />
+              <div aria-hidden className="absolute -inset-6 -z-10 rounded-[40px] bg-brand-50 sm:-inset-10" />
               <div className="overflow-hidden rounded-[22px] bg-white shadow-[0_40px_70px_-40px_rgba(28,4,16,.4)] ring-1 ring-line">
                 <div className="flex items-center justify-between border-b border-line px-5 py-4">
                   <p className="mm text-[15px]">ဒီနေ့ ငွေပေးချေမှုများ</p>
@@ -342,7 +344,7 @@ export default function Home() {
                       <span className="mm-body flex-1 text-[13.5px] text-ink-dim">{p.method}</span>
                       <span
                         className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${
-                          p.paid ? "bg-pink-950 text-white" : "bg-pink-50 text-pink-text ring-1 ring-line-strong"
+                          p.paid ? "bg-brand-950 text-white" : "bg-brand-50 text-brand-text ring-1 ring-line-strong"
                         }`}
                       >
                         {p.paid ? "Paid" : "Pending"}
@@ -401,17 +403,17 @@ export default function Home() {
               {/* laptop + phone silhouette */}
               <div className="relative mt-auto pt-10">
                 <div className="mx-auto w-[82%]">
-                  <div className="rounded-t-[14px] bg-pink-950 p-2">
+                  <div className="rounded-t-[14px] bg-brand-950 p-2">
                     <div className="grid aspect-[16/10] grid-cols-3 gap-1.5 rounded-[8px] bg-white p-2">
                       {Array.from({ length: 6 }).map((_, i) => (
-                        <span key={i} className={`rounded-[5px] ${i < 2 ? "bg-pink-100 ring-1 ring-action" : "bg-[#FBFAF9] ring-1 ring-black/5"}`} />
+                        <span key={i} className={`rounded-[5px] ${i < 2 ? "bg-brand-100 ring-1 ring-action" : "bg-[#FBFAF9] ring-1 ring-black/5"}`} />
                       ))}
                     </div>
                   </div>
-                  <div className="mx-[-6%] h-3 rounded-b-[10px] bg-pink-200" />
+                  <div className="mx-[-6%] h-3 rounded-b-[10px] bg-brand-200" />
                 </div>
-                <div className="absolute bottom-0 right-[4%] w-[20%] rounded-[14px] bg-pink-950 p-1">
-                  <div className="aspect-[9/17] rounded-[10px] bg-gradient-to-b from-pink-500 to-pink-400 p-2">
+                <div className="absolute bottom-0 right-[4%] w-[20%] rounded-[14px] bg-brand-950 p-1">
+                  <div className="aspect-[9/17] rounded-[10px] bg-gradient-to-b from-brand-500 to-brand-400 p-2">
                     <span className="block h-1.5 w-3/4 rounded bg-white/70" />
                     <span className="mt-1 block h-3 w-full rounded bg-white" />
                   </div>
@@ -477,7 +479,7 @@ export default function Home() {
                 ["2–4 PM", "အလုပ်အများဆုံး"],
               ].map(([v, k]) => (
                 <div key={k} className="rounded-2xl bg-raised p-4">
-                  <dt className="amount text-[1.8rem] leading-none text-pink-text">{v}</dt>
+                  <dt className="amount text-[1.8rem] leading-none text-brand-text">{v}</dt>
                   <dd className="mm-body mt-2 text-[13px] text-ink-dim">{k}</dd>
                 </div>
               ))}
@@ -485,7 +487,7 @@ export default function Home() {
           </div>
 
           <div className="mx-auto w-full max-w-[380px]">
-            <div className="aspect-square rounded-[28px] bg-gradient-to-br from-pink-600 to-pink-400 p-7 text-white shadow-[0_50px_80px_-40px_rgba(194,22,79,.7)]">
+            <div className="aspect-square rounded-[28px] bg-gradient-to-br from-brand-600 to-brand-400 p-7 text-white shadow-[0_50px_80px_-40px_rgba(234,88,12,.7)]">
               <div className="flex items-start justify-between">
                 <span>
                   <span className="display block text-[17px]">Myat Mon Barber</span>
@@ -525,7 +527,7 @@ export default function Home() {
                   className={`float w-36 rounded-[20px] bg-white p-5 text-center shadow-[0_24px_44px_-28px_rgba(28,4,16,.45)] ring-1 ring-line ${i ? "mt-8" : ""}`}
                   style={{ animationDelay: `${i * 0.8}s` }}
                 >
-                  <p className={`${i ? "display" : "mm"} text-[22px] text-pink-text`}>{hi}</p>
+                  <p className={`${i ? "display" : "mm"} text-[22px] text-brand-text`}>{hi}</p>
                   <p className="mm-body mt-1 text-[12px] text-ink-dim">{lang}</p>
                 </div>
               ))}
@@ -549,7 +551,7 @@ export default function Home() {
                 <CTA className="mt-8 w-full">၁၄ ရက် အခမဲ့ စမ်းမယ်</CTA>
                 <p className="mm-body mt-3 text-center text-[12.5px] text-ink-dim">ကတ် မလိုပါ · အချိန်မရွေး ရပ်လို့ရ</p>
               </div>
-              <div className="border-t border-line bg-pink-50/60 p-8 sm:p-10 md:border-l md:border-t-0">
+              <div className="border-t border-line bg-brand-50/60 p-8 sm:p-10 md:border-l md:border-t-0">
                 <p className="mm text-[15px]">အားလုံး ပါဝင်ပြီး</p>
                 <ul className="mt-5 space-y-3.5">
                   {[
@@ -582,7 +584,7 @@ export default function Home() {
               <details key={f.q} className="faq rounded-2xl bg-white px-6 ring-1 ring-line open:bg-raised">
                 <summary className="mm-body flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[15.5px] font-semibold">
                   {f.q}
-                  <span aria-hidden className="plus grid h-8 w-8 shrink-0 place-items-center rounded-full bg-pink-50 text-[18px] leading-none text-pink-text">
+                  <span aria-hidden className="plus grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-50 text-[18px] leading-none text-brand-text">
                     +
                   </span>
                 </summary>
@@ -594,7 +596,7 @@ export default function Home() {
 
         {/* ===== CLOSING CTA ===== */}
         <section className="px-5 pb-24">
-          <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[32px] rounded-tl-[80px] bg-gradient-to-br from-pink-600 to-pink-400 px-8 py-14 text-center text-white sm:px-14 sm:py-16">
+          <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[32px] rounded-tl-[80px] bg-gradient-to-br from-brand-600 to-brand-400 px-8 py-14 text-center text-white sm:px-14 sm:py-16">
             <div aria-hidden className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
             <div aria-hidden className="absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-white/10" />
             <h2 className="mm relative text-[clamp(1.4rem,3.2vw,2.3rem)]">ပထမဆုံး အရောင်းကို ၅ မိနစ်အတွင်း စလိုက်ပါ</h2>
@@ -603,7 +605,7 @@ export default function Home() {
             </p>
             <Link
               href="/login"
-              className="mm-body relative mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 text-[15px] font-bold text-pink-text shadow-[0_14px_30px_-14px_rgba(28,4,16,.5)] transition-transform duration-150 hover:-translate-y-0.5 active:scale-[.98]"
+              className="mm-body relative mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 text-[15px] font-bold text-brand-text shadow-[0_14px_30px_-14px_rgba(28,4,16,.5)] transition-transform duration-150 hover:-translate-y-0.5 active:scale-[.98]"
             >
               အခမဲ့ စမ်းမယ်
             </Link>
@@ -614,7 +616,10 @@ export default function Home() {
       <footer className="border-t border-line bg-white">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
-            <Wordmark size={20} />
+            <span className="flex items-center gap-2.5">
+              <BagMark size={30} />
+              <Wordmark size={20} />
+            </span>
             <p className="mm-body mt-3 max-w-[34ch] text-[13.5px] text-ink-dim">
               ဆိုင်ပိုင်ရှင်တွေအတွက် ရိုးရှင်းပြီး ယုံကြည်ရတဲ့ POS။
             </p>
@@ -636,7 +641,12 @@ export default function Home() {
           </div>
         </div>
         <div className="border-t border-line">
-          <p className="mx-auto max-w-6xl px-5 py-5 text-[12.5px] text-ink-dim">© 2026 EasyPOS · Yangon</p>
+          <p className="mx-auto max-w-6xl px-5 py-5 text-[12.5px] text-ink-dim">
+            © 2026 Orange POS · Yangon ·{" "}
+            <Link href="/privacy" className="underline-offset-4 hover:underline">
+              ကိုယ်ရေး အချက်အလက် မူဝါဒ
+            </Link>
+          </p>
         </div>
       </footer>
     </>

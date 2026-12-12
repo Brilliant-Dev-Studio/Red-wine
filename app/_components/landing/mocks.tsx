@@ -248,7 +248,7 @@ function QrPattern() {
 }
 
 export function DeviceCluster() {
-  const tiles = ["ဆံပင်ညှပ်", "မုတ်ဆိတ်", "ဆေးဆိုး", "ခေါင်းလျှော်", "Hair wax", "ခေါင်းနှိပ်", "Shampoo", "ကလေးညှပ်"];
+  const tiles = ["Coca-Cola", "ကော်ဖီမစ်", "ဆန် 5kg", "ခေါက်ဆွဲ", "ရေသန့်", "ဆပ်ပြာ", "သွားတိုက်ဆေး", "မုန့်"];
   return (
     <div
       role="img"
@@ -275,10 +275,10 @@ export function DeviceCluster() {
                 </div>
                 <div className="mt-[1cqw] grid flex-1 grid-cols-2 gap-[0.8cqw]">
                   {[
-                    ["ဆံပင်ညှပ်", "5,000", "from-pink-300 to-pink-400", true],
-                    ["မုတ်ဆိတ်", "2,500", "from-pink-200 to-pink-300", true],
-                    ["ဆေးဆိုး", "18,000", "from-[#f3d5b5] to-[#e9b98f]", false],
-                    ["Hair wax", "8,500", "from-pink-400 to-pink-500", true],
+                    ["Coca-Cola", "1,800", "from-pink-300 to-pink-400", true],
+                    ["ကော်ဖီမစ်", "3,500", "from-pink-200 to-pink-300", true],
+                    ["ခေါက်ဆွဲ", "900", "from-[#f3d5b5] to-[#e9b98f]", false],
+                    ["ဆန် 5kg", "18,000", "from-pink-400 to-pink-500", true],
                   ].map(([n, pr, g, on]) => (
                     <div key={n as string} className={`flex flex-col overflow-hidden rounded-[0.6cqw] bg-white ${on ? "ring-[0.2cqw] ring-pink-500" : "ring-1 ring-black/5"}`}>
                       <div className={`flex-1 bg-gradient-to-br ${g}`} />
@@ -292,24 +292,24 @@ export function DeviceCluster() {
               </div>
               <div className="flex flex-col text-pink-950">
                 <div className="flex justify-between border-b border-black/5 px-[1.2cqw] py-[0.8cqw] text-[1.15cqw]">
-                  <span>၃ မျိုး</span><span className="num">Ticket #214</span>
+                  <span>၃ မျိုး</span><span className="num">ဘောက်ချာ #214</span>
                 </div>
                 {[
-                  ["ဆံပင်ညှပ်", "5,000"],
-                  ["မုတ်ဆိတ်ရိတ်", "2,500"],
-                  ["Hair wax 100g", "8,500"],
+                  ["Coca-Cola 1.25L × 2", "3,600"],
+                  ["ကော်ဖီမစ်", "3,500"],
+                  ["ဆန် 5kg", "18,000"],
                 ].map(([n, a]) => (
                   <div key={n} className="flex justify-between px-[1.2cqw] py-[0.55cqw] text-[1.15cqw]">
                     <span>{n}</span><span className="num">{a}</span>
                   </div>
                 ))}
                 <div className="mt-auto space-y-[0.3cqw] px-[1.2cqw] pb-[0.8cqw] text-[1.05cqw]">
-                  <div className="flex justify-between"><span>ပေါင်း</span><span className="num">16,000</span></div>
+                  <div className="flex justify-between"><span>ပေါင်း</span><span className="num">25,100</span></div>
                   <div className="flex justify-between text-pink-600"><span>လျှော့ဈေး</span><span className="num">0</span></div>
                 </div>
                 <div className="flex items-center justify-between bg-gradient-to-r from-pink-500 to-pink-600 px-[1.2cqw] py-[1.1cqw] text-white">
                   <span className="text-[1.15cqw]">ကောက်ရမည်</span>
-                  <span className="num text-[2.1cqw] font-bold">16,000</span>
+                  <span className="num text-[2.1cqw] font-bold">25,100</span>
                 </div>
               </div>
             </div>
@@ -353,12 +353,12 @@ export function DeviceCluster() {
               ))}
             </div>
             <div className="flex flex-col rounded-[0.4cqw] bg-[#faf8f9] p-[0.7cqw] text-[0.95cqw]">
-              <p className="font-semibold">Ticket <span className="num">#214</span></p>
+              <p className="font-semibold">ဘောက်ချာ <span className="num">#214</span></p>
               <div className="mt-[0.5cqw] space-y-[0.3cqw] text-ink-dim">
-                <p>ဆံပင်ညှပ်</p><p>မုတ်ဆိတ်</p><p>Hair wax</p>
+                <p>Coca-Cola</p><p>ကော်ဖီမစ်</p><p>ဆန် 5kg</p>
               </div>
               <div className="mt-auto rounded-[0.4cqw] bg-pink-500 py-[0.6cqw] text-center font-semibold text-white">
-                <span className="num">16,000</span>
+                <span className="num">25,100</span>
               </div>
             </div>
           </div>
@@ -463,7 +463,7 @@ export function OrdersCard() {
 }
 
 /* Small UI previews at the top of each target-business card. */
-export function SegmentPreview({ kind }: { kind: "retail" | "online" | "service" }) {
+export function SegmentPreview({ kind }: { kind: "retail" | "online" }) {
   if (kind === "retail") {
     const bars = [2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2, 3, 1, 1, 2, 1, 3, 1, 2, 2, 1, 3];
     return (
@@ -487,39 +487,19 @@ export function SegmentPreview({ kind }: { kind: "retail" | "online" | "service"
       </div>
     );
   }
-  if (kind === "online") {
-    return (
-      <div className="w-full max-w-[250px] space-y-2">
-        <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-white px-3.5 py-2 text-[12.5px] shadow-[0_10px_24px_-16px_rgba(28,4,16,.35)] ring-1 ring-black/5">
-          အင်္ကျီ L size ၂ ထည် ရလား?
-        </div>
-        <div className="flex items-center gap-2.5 rounded-2xl bg-white p-3 shadow-[0_14px_30px_-18px_rgba(28,4,16,.35)] ring-1 ring-black/5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-500 text-[11px] font-bold text-white">f</span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[12.5px] font-semibold">အော်ဒါ <span className="num">#A-153</span></span>
-            <span className="block text-[11.5px] text-ink-dim">COD <span className="num">32,000</span> · ပို့နေ</span>
-          </span>
-          <span className="h-2 w-2 rounded-full bg-sky-500" />
-        </div>
-      </div>
-    );
-  }
-  const queue = [
-    { ini: "သ", name: "မသီတာ", what: "ဆံပင်ညှပ်", time: "ယခု", on: true },
-    { ini: "အ", name: "ကိုအောင်", what: "Spa ၁ နာရီ", time: "14:30", on: false },
-  ];
   return (
-    <div className="w-full max-w-[250px] rounded-2xl bg-white p-3 shadow-[0_14px_30px_-18px_rgba(28,4,16,.35)] ring-1 ring-black/5">
-      {queue.map((q) => (
-        <div key={q.name} className={`flex items-center gap-2.5 rounded-xl px-2 py-2 ${q.on ? "bg-emerald-50" : ""}`}>
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-100 text-[12px] font-bold text-emerald-800">{q.ini}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[12.5px] font-semibold">{q.name}</span>
-            <span className="block text-[11.5px] text-ink-dim">{q.what}</span>
-          </span>
-          <span className={`num text-[11.5px] font-semibold ${q.on ? "text-emerald-700" : "text-ink-dim"}`}>{q.time}</span>
-        </div>
-      ))}
+    <div className="w-full max-w-[250px] space-y-2">
+      <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-white px-3.5 py-2 text-[12.5px] shadow-[0_10px_24px_-16px_rgba(28,4,16,.35)] ring-1 ring-black/5">
+        အင်္ကျီ L size ၂ ထည် ရလား?
+      </div>
+      <div className="flex items-center gap-2.5 rounded-2xl bg-white p-3 shadow-[0_14px_30px_-18px_rgba(28,4,16,.35)] ring-1 ring-black/5">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-500 text-[11px] font-bold text-white">f</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[12.5px] font-semibold">အော်ဒါ <span className="num">#A-153</span></span>
+          <span className="block text-[11.5px] text-ink-dim">COD <span className="num">32,000</span> · ပို့နေ</span>
+        </span>
+        <span className="h-2 w-2 rounded-full bg-sky-500" />
+      </div>
     </div>
   );
 }

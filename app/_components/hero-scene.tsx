@@ -82,11 +82,11 @@ export function HeroScene() {
                       293,000 / 430,000
                     </span>
                   </div>
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-pink-100">
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-brand-100">
                     <span className="block h-full w-[68%] rounded-full bg-action" />
                   </div>
                 </div>
-                <span className="whitespace-nowrap rounded-full bg-pink-50 px-2.5 py-1 text-[10px] font-semibold text-pink-text">
+                <span className="whitespace-nowrap rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-semibold text-brand-text">
                   12-day streak
                 </span>
               </div>
@@ -97,7 +97,7 @@ export function HeroScene() {
                     key={t.name}
                     className={`relative flex min-h-[64px] flex-col justify-between rounded-[9px] p-2 ${
                       t.qty
-                        ? "bg-pink-50 ring-[1.5px] ring-action"
+                        ? "bg-brand-50 ring-[1.5px] ring-action"
                         : "bg-[#FBFAF9] ring-1 ring-black/[.06]"
                     }`}
                   >
@@ -116,7 +116,7 @@ export function HeroScene() {
                       </span>
                     ) : null}
                     {t.low ? (
-                      <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full border-[1.5px] border-pink-300" />
+                      <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full border-[1.5px] border-brand-300" />
                     ) : null}
                   </div>
                 ))}
@@ -165,7 +165,7 @@ export function HeroScene() {
 
         {/* phone */}
         <div
-          className="lift lift-hide absolute -bottom-[14%] left-[-4%] w-[21%] rounded-[18px] bg-pink-950 p-2 ring-1 ring-white/10"
+          className="lift lift-hide absolute -bottom-[14%] left-[-4%] w-[21%] rounded-[18px] bg-brand-950 p-2 ring-1 ring-white/10"
           style={{
             transform: "translateZ(190px) rotateZ(-5deg)",
             boxShadow: "0 50px 70px -30px rgba(10,2,6,.75)",
@@ -189,13 +189,13 @@ export function HeroScene() {
 
         {/* floating chips */}
         <span
-          className="lift-hide absolute right-[-3%] top-[46%] rounded-full bg-white px-3.5 py-2 text-[10px] font-bold text-pink-950 shadow-[0_24px_40px_-18px_rgba(10,2,6,.7)]"
+          className="lift-hide absolute right-[-3%] top-[46%] rounded-full bg-white px-3.5 py-2 text-[10px] font-bold text-brand-950 shadow-[0_24px_40px_-18px_rgba(10,2,6,.7)]"
           style={{ transform: "translateZ(240px) rotateZ(3deg)" }}
         >
           New monthly record
         </span>
         <span
-          className="lift-hide absolute left-[18%] top-[-13%] rounded-full bg-pink-950 px-3.5 py-2 text-[10px] font-bold text-white shadow-[0_24px_40px_-18px_rgba(10,2,6,.7)]"
+          className="lift-hide absolute left-[18%] top-[-13%] rounded-full bg-brand-950 px-3.5 py-2 text-[10px] font-bold text-white shadow-[0_24px_40px_-18px_rgba(10,2,6,.7)]"
           style={{ transform: "translateZ(210px) rotateZ(-3deg)" }}
         >
           Paid · 15,200 MMK

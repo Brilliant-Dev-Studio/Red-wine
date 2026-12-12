@@ -25,9 +25,9 @@ const myanmar = Noto_Sans_Myanmar({
 });
 
 export const metadata: Metadata = {
-  title: "EasyPOS — လက်လီ၊ အွန်လိုင်း၊ ဝန်ဆောင်မှု လုပ်ငန်းအတွက် POS",
+  title: "EasyPOS — လက်လီဆိုင် နဲ့ အွန်လိုင်းရှော့ပ်အတွက် POS",
   description:
-    "လက်လီဆိုင်၊ အွန်လိုင်းရှော့ပ်နဲ့ ဝန်ဆောင်မှု လုပ်ငန်းတွေအတွက် POS — အရောင်း၊ အွန်လိုင်း အော်ဒါ၊ stock၊ ဝန်ထမ်း commission တစ်နေရာတည်းမှာ။",
+    "လက်လီဆိုင် နဲ့ အွန်လိုင်းရှော့ပ်တွေအတွက် POS — အရောင်း၊ အွန်လိုင်း အော်ဒါ၊ stock၊ ဝန်ထမ်း တစ်နေရာတည်းမှာ။",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

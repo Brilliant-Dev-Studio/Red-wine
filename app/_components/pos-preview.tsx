@@ -29,11 +29,11 @@ export function PosPreview() {
                   ၂၉၃,၀၀၀ / ၄၃၀,၀၀၀
                 </span>
               </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-pink-100">
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-brand-100">
                 <span className="block h-full w-[68%] rounded-full bg-action" />
               </div>
             </div>
-            <span className="mm-body whitespace-nowrap rounded-full bg-pink-50 px-3 py-1.5 text-[11px] font-semibold text-pink-text">
+            <span className="mm-body whitespace-nowrap rounded-full bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-text">
               🔥 ၁၂ ရက်ဆက်
             </span>
           </div>
@@ -44,7 +44,7 @@ export function PosPreview() {
                 key={it.name}
                 className={`relative flex min-h-[92px] flex-col justify-between rounded-[12px] p-3 ${
                   it.qty
-                    ? "bg-pink-50 ring-[1.5px] ring-action"
+                    ? "bg-brand-50 ring-[1.5px] ring-action"
                     : "bg-[#FBFAF9] ring-1 ring-black/[.06]"
                 }`}
               >
@@ -63,7 +63,7 @@ export function PosPreview() {
                   </span>
                 ) : null}
                 {it.low ? (
-                  <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full border-2 border-pink-300" />
+                  <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full border-2 border-brand-300" />
                 ) : null}
               </div>
             ))}

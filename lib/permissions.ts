@@ -1,0 +1,50 @@
+/*
+ * What a staff member may see and do. Each role starts from a preset; the
+ * owner can then switch single permissions on or off per person. The owner
+ * always has everything. Plain data so the client can show the same labels.
+ */
+
+export const PERMS = ["viewCost", "discount", "sellOnCredit", "reports", "catalog", "inventory", "customers", "credit"] as const;
+export type Perm = (typeof PERMS)[number];
+export type Perms = Record<Perm, boolean>;
+/** Per-person changes on top of the role preset (only the keys that differ are stored). */
+export type PermOverrides = Partial<Perms>;
+
+export const PERM_INFO: Record<Perm, { label: string; hint: string; group: "money" | "sell" | "pages" }> = {
+  viewCost: { label: "ဝယ်ရင်းဈေး နဲ့ အမြတ် မြင်ရမယ်", hint: "ပိတ်ထားရင် ဝယ်ရင်းဈေး၊ အမြတ်၊ အမြတ်ရာခိုင်နှုန်း အကုန် ဖျောက်ထားမယ်", group: "money" },
+  discount: { label: "လျှော့ဈေး ပေးလို့ ရမယ်", hint: "ငွေရှင်းတဲ့အခါ လျှော့ဈေး ထည့်ခွင့်", group: "sell" },
+  sellOnCredit: { label: "အကြွေး ရောင်းလို့ ရမယ်", hint: "ငွေ မပြည့်ဘဲ အကြွေးနဲ့ ရောင်းခွင့်", group: "sell" },
+  reports: { label: "ပင်မ နဲ့ အစီရင်ခံစာ", hint: "ရောင်းရငွေ စုစုပေါင်း၊ ဇယားတွေ ကြည့်ခွင့်", group: "pages" },
+  catalog: { label: "ပစ္စည်း / ဝန်ဆောင်မှု ထည့် ပြင်", hint: "ဈေးနှုန်း ပြောင်းတာ ပါတယ်", group: "pages" },
+  inventory: { label: "ကုန်လက်ကျန်", hint: "Stock ထည့် နှုတ် ပြင်ခွင့်", group: "pages" },
+  customers: { label: "ဖောက်သည်များ", hint: "ဖောက်သည် စာရင်း ကြည့် ပြင်ခွင့်", group: "pages" },
+  credit: { label: "အကြွေးစာရင်း နဲ့ ငွေဆပ် မှတ်", hint: "ဘယ်သူ ဘယ်လောက် ကျန်လဲ ကြည့်ခွင့်", group: "pages" },
+};
+
+export const PERM_GROUPS: { id: "money" | "sell" | "pages"; label: string }[] = [
+  { id: "money", label: "ငွေ" },
+  { id: "sell", label: "ရောင်းတဲ့အခါ" },
+  { id: "pages", label: "ဝင်ကြည့်ခွင့်ရှိတဲ့ စာမျက်နှာ" },
+];
+
+const all = (v: boolean) => Object.fromEntries(PERMS.map((p) => [p, v])) as Perms;
+
+export const ROLE_PERMS: Record<"cashier" | "manager", Perms> = {
+  cashier: { ...all(false), discount: true, sellOnCredit: true },
+  manager: all(true),
+};
+export const OWNER_PERMS: Perms = all(true);
+
+/** The role preset with this person's changes applied. Unknown keys are dropped. */
+export function effectivePerms(role: "cashier" | "manager", overrides: PermOverrides | null | undefined): Perms {
+  const out = { ...ROLE_PERMS[role] };
+  for (const p of PERMS) if (typeof overrides?.[p] === "boolean") out[p] = overrides[p]!;
+  return out;
+}
+
+/** Only what differs from the role preset, so a later change to a preset still reaches everyone else. */
+export function diffPerms(role: "cashier" | "manager", perms: Partial<Perms>): PermOverrides {
+  const out: PermOverrides = {};
+  for (const p of PERMS) if (typeof perms[p] === "boolean" && perms[p] !== ROLE_PERMS[role][p]) out[p] = perms[p];
+  return out;
+}

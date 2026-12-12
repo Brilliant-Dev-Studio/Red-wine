@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Design-skill tooling and its copied static assets (not app code).
+    ".agents/**",
+    "public/assets/**",
   ]),
 ]);
 
