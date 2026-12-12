@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { getPackagePrices } from "@/lib/package-price";
 import { fmtMMK, PACKAGE_NAME, PERIODS, perMonth, periodLabel, STANDARD_PERIOD, STAFF_LIMITS } from "@/lib/pricing";
 import Image from "next/image";
@@ -6,6 +8,10 @@ import type { ReactNode } from "react";
 import { DownloadButtons } from "./_components/landing/download-buttons";
 import { payApps, SiteFooter, SiteHeader } from "./_components/landing/site-chrome";
 import { DevicesArt, PrinterArt, SegmentPreview } from "./_components/landing/mocks";
+
+// Local-only device image (see the TODO in the hero). A fresh clone or a
+// deploy doesn't have it, so the hero falls back to the CC0 shop photo.
+const SHOW_PLACEHOLDER_HERO = existsSync(join(process.cwd(), "public/placeholder/hero-devices.png"));
 
 /* ---------- small pieces ---------- */
 
@@ -264,7 +270,20 @@ export default async function Home() {
           <div className={`${wrap} grid items-center gap-12 py-16 sm:py-20 lg:min-h-[85svh] lg:grid-cols-[1.25fr_1fr] lg:gap-20 lg:py-20`}>
             <div className="relative order-2 lg:order-1">
               <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[80%] w-[90%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-pink-200/60 via-pink-100/50 to-transparent blur-3xl" />
-              {/* Real photo (CC0, see public/hero/CREDITS.txt). */}
+              {/* TODO(before launch): public/placeholder/hero-devices.png is StoreHub's
+                  marketing image (their logo is on the devices). It stays local-only
+                  (git-ignored) and must never ship. Replace it with a photo of our own
+                  devices running Orange POS. Without it, the CC0 shop photo shows. */}
+              {SHOW_PLACEHOLDER_HERO ? (
+                <Image
+                  src="/placeholder/hero-devices.png"
+                  alt="Orange POS ကို POS စက်၊ tablet၊ laptop နဲ့ ဖုန်းမှာ သုံးနေပုံ"
+                  width={1024}
+                  height={1024}
+                  priority
+                  className="rise relative mx-auto w-full max-w-[640px] mix-blend-multiply"
+                />
+              ) : (
               <div className="rise relative mx-auto aspect-[4/3] w-full max-w-[640px] overflow-hidden rounded-[28px] shadow-[0_40px_80px_-40px_rgba(28,4,16,.45)] ring-1 ring-black/5 sm:mx-10 sm:w-auto lg:mx-8">
                 <Image
                   src="/hero/shop-counter.jpg"
@@ -275,6 +294,7 @@ export default async function Home() {
                   className="object-cover"
                 />
               </div>
+              )}
 
               {/* live cards floating over the devices */}
               <div className="float absolute left-0 top-[6%] hidden items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 shadow-[0_20px_40px_-20px_rgba(28,4,16,.35)] ring-1 ring-black/5 backdrop-blur sm:flex">
