@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { refresh } from "next/cache";
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
@@ -57,7 +59,7 @@ export const has = (a: Actor, perm: Perm) => a.perms[perm];
  * action — the proxy only checks that a cookie exists.
  */
 export async function requireShop({ allowPasswordChange = false, need = "cashier" as Access, perm }: { allowPasswordChange?: boolean; need?: Access; perm?: Perm } = {}) {
-  const ctx = await loadShop();
+  const ctx = shopRequest.getStore() ?? await loadShop();
   if (ctx.actor.kind === "owner" && ctx.actor.mustChangePassword && !allowPasswordChange && !ctx.session?.session.impersonatedBy) redirect("/app/password");
   if (!can(ctx.actor, need) || (perm && !has(ctx.actor, perm))) redirect("/app/pos?denied=1");
   return ctx;
@@ -104,3 +106,10 @@ const loadShop = cache(async () => {
   const actor: Actor = { kind: "staff", id: st.staff.id, name: st.staff.name, role: st.staff.role, perms: effectivePerms(st.staff.role, st.staff.perms) };
   return { session: null, shop: st.shop, actor, shops: [] as OwnedShop[] };
 });
+
+// API requests have an authenticated header instead of a browser cookie.
+// Keep the existing action permission checks, scoped to this invocation only.
+export const shopRequest = new AsyncLocalStorage<Awaited<ReturnType<typeof loadShop>>>();
+export function refreshShop() {
+  if (!shopRequest.getStore()) refresh();
+}

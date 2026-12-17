@@ -1,7 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { refreshShop as refresh } from "@/lib/session";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { shop } from "@/lib/db/schema";

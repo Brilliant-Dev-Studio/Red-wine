@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refreshShop as refresh } from "@/lib/session";
 import { importCatalog } from "@/lib/import-catalog";
 import { importCustomers } from "@/lib/import-customers";
 import type { ImportResult } from "@/lib/import-types";

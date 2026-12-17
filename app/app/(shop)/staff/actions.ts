@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq, inArray, or, sql } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { refreshShop as refresh } from "@/lib/session";
 import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { appointment, sale, saleItem, shop as shopTable, staff, STAFF_ROLES, type StaffRole } from "@/lib/db/schema";

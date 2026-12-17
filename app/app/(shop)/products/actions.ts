@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq, inArray, ne } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { refreshShop as refresh } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { category, catalogItem, itemUnit, itemVariant, ITEM_KINDS, type ItemKind, type VariantOption } from "@/lib/db/schema";

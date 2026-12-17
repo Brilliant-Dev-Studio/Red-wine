@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refreshShop as refresh } from "@/lib/session";
 import { db } from "@/lib/db";
 import { requireShop } from "@/lib/session";
 import { cancelTransferIn, fail, receiveTransferIn, sendTransferIn, type ReceiveInput, type SendInput, type TransferResult } from "@/lib/transfers";

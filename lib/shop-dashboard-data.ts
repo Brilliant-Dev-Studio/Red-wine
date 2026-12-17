@@ -69,6 +69,7 @@ export async function getShopDashboard(shopId: string, range: DateRange, now = D
     db
       .select({
         id: sale.id,
+        receiptNo: sale.receiptNo,
         total: sale.total,
         due: sale.due,
         items: sale.itemCount,

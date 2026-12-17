@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { refreshShop as refresh } from "@/lib/session";
 import { db } from "@/lib/db";
 import { catalogItem, customer, pendingBill, shop as shopTable, staff, type SaleExtra, type TicketLine } from "@/lib/db/schema";
 import { has, requireShop } from "@/lib/session";

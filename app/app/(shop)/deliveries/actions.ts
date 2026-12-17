@@ -1,7 +1,7 @@
 "use server";
 
 import { and, asc, eq, sql } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { refreshShop as refresh } from "@/lib/session";
 import { db } from "@/lib/db";
 import { customer, delivery, FEE_BY, sale, saleItem, type DeliveryEvent, type DeliveryStatus, type FeeBy } from "@/lib/db/schema";
 import { deliveryPrefill, searchOrdersForDelivery, type DeliveryPrefill, type OrderPick } from "@/lib/deliveries-data";

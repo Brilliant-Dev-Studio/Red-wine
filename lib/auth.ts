@@ -1,3 +1,4 @@
+import { bearer } from "better-auth/plugins/bearer";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
@@ -45,6 +46,7 @@ export const auth = betterAuth({
     storage: "database",
   },
   plugins: [
+    bearer({ requireSignature: true }),
     // Admins can step into an owner's account for support; one hour at most.
     admin({ defaultRole: "user", adminRoles: ["admin"], impersonationSessionDuration: 60 * 60 }),
     nextCookies(), // keep last: sets cookies from Server Actions

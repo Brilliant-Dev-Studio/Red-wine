@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq, inArray } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { refreshShop as refresh } from "@/lib/session";
 import { db } from "@/lib/db";
 import { catalogItem, itemUnit, itemVariant } from "@/lib/db/schema";
 import { recordPriceChanges, snapshotPrices } from "@/lib/price-history";

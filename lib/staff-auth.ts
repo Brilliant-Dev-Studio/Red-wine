@@ -16,7 +16,10 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 /** The signed-in staff member and their shop, from the cookie. Null when absent, expired, disabled or the shop is suspended. */
 export async function getStaffContext() {
   const token = (await cookies()).get(STAFF_COOKIE)?.value;
-  if (!token) return null;
+  return token ? staffForToken(token) : null;
+}
+
+export async function staffForToken(token: string) {
   await connection(); // the expiry check below reads the clock: request time only
   const id = sha(token);
   const [row] = await db
@@ -45,6 +48,22 @@ const WRONG = "Email ဒါမှမဟုတ် PIN မှားနေပါတ
 
 /** Shop owner's email + a staff PIN → a staff session cookie on this device. */
 export async function signInStaff(emailInput: string, pinInput: string): Promise<StaffSignIn> {
+  const result = await createStaffSession(emailInput, pinInput);
+  if (!result.ok) return result;
+  const { token, expiresAt, ...info } = result;
+  (await cookies()).set(STAFF_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    expires: expiresAt,
+  });
+  return info;
+}
+
+export async function createStaffSession(emailInput: string, pinInput: string): Promise<
+  Extract<StaffSignIn, { ok: false }> | (Extract<StaffSignIn, { ok: true }> & { token: string; expiresAt: Date })
+> {
   const email = emailInput.trim().toLowerCase();
   const pin = pinInput.replace(/[၀-၉]/g, (d) => String(d.charCodeAt(0) - 0x1040));
   if (!email || !/^\d{6}$/.test(pin)) return { ok: false, error: "Email နဲ့ PIN ၆ လုံး ထည့်ပါ။" };
@@ -102,20 +121,17 @@ export async function signInStaff(emailInput: string, pinInput: string): Promise
   // Tidy expired sessions now and then.
   await db.delete(staffSession).where(lt(staffSession.expiresAt, new Date()));
 
-  (await cookies()).set(STAFF_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    expires: expiresAt,
-  });
-  return { ok: true, shopName: s.name, staffName: match.name };
+  return { ok: true, shopName: s.name, staffName: match.name, token, expiresAt };
+}
+
+export async function revokeStaffToken(token: string) {
+  await db.delete(staffSession).where(eq(staffSession.id, sha(token)));
 }
 
 export async function signOutStaff() {
   const jar = await cookies();
   const token = jar.get(STAFF_COOKIE)?.value;
-  if (token) await db.delete(staffSession).where(eq(staffSession.id, sha(token)));
+  if (token) await revokeStaffToken(token);
   jar.delete(STAFF_COOKIE);
 }
 
