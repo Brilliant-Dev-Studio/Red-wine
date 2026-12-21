@@ -204,11 +204,11 @@ export function ShopShell({
 
   return (
     <AccessCtx value={access}>
-      <div className="lp flex min-h-svh flex-1 bg-[#f6f4f5] text-pink-950">
+      <div className="lp flex min-h-dvh flex-1 bg-[#f6f4f5] text-pink-950">
         {/* desktop sidebar */}
         <aside
           id="shop-sidebar"
-          className={`side-skin sticky top-0 hidden h-svh shrink-0 flex-col text-white transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex ${collapsed ? "w-[76px]" : "w-64"}`}
+          className={`side-skin sticky top-0 hidden h-dvh shrink-0 flex-col text-white transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex ${collapsed ? "w-[76px]" : "w-64"}`}
         >
           <div
             className={`flex h-[72px] shrink-0 items-center border-b border-white/10 ${collapsed ? "justify-center" : "gap-3 px-4"}`}
