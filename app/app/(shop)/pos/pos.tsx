@@ -497,8 +497,8 @@ export function Pos({
             enterKeyHint="search"
             autoComplete="off"
             aria-label="ပစ္စည်း ရှာမယ် သို့မဟုတ် barcode scan"
-            placeholder="Barcode scan / ပစ္စည်းနာမည် ရိုက်ပါ…"
-            className="h-14 w-full rounded-2xl bg-white pl-12 pr-16 text-[16px] font-medium outline-none ring-1 ring-black/[.08] placeholder:font-normal placeholder:text-ink-dim/55 focus:ring-2 focus:ring-pink-400"
+            placeholder="Barcode / ရှာရန်"
+            className="h-14 w-full rounded-2xl bg-white pl-12 pr-3 lg:pr-16 text-[16px] font-medium outline-none ring-1 ring-black/[.08] placeholder:font-normal placeholder:text-ink-dim/55 focus:ring-2 focus:ring-pink-400"
           />
           <kbd className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-md bg-[#f4f1f2] px-2 py-0.5 text-[12px] font-semibold text-ink-dim lg:block">
             F2

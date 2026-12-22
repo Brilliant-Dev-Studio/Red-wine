@@ -171,23 +171,26 @@ async function Home({ searchParams }: { searchParams: PageProps<"/app">["searchP
       {held.length ? (
         <Link
           href="/app/orders"
-          className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-3xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200 transition-colors hover:bg-amber-100/70 sm:px-5"
+          className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 rounded-3xl bg-amber-50 px-4 py-3 text-amber-950 ring-1 ring-amber-200 transition-colors hover:bg-amber-100/70 md:grid-cols-[auto_minmax(0,1fr)_auto] md:px-5"
         >
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white">
-            <Icon3D name="hourglass" size={28} />
+          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-white md:row-span-2">
+            <Icon3D name="hourglass" size={26} />
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[14.5px] font-semibold text-amber-950">
-              Pending ဘေလ် <span className="num">{held.length}</span> ခု · <span className="num">{m.fmt(heldSum)}</span> {m.unit} ငွေမရှင်းရသေး
-            </span>
-            <span className="block text-[12.5px] leading-[1.6] text-amber-900/80">ရောင်းရငွေထဲ မပါသေးပါ — ငွေရှင်းမှ ဝင်မယ်</span>
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[14px] font-semibold leading-loose">
+            <span className="whitespace-nowrap">Pending ဘေလ် <span className="num">{held.length}</span> ခု</span>
+            <span className="num [overflow-wrap:anywhere]">{m.amt(heldSum)}</span>
           </span>
-          {heldOld ? (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-red-50 px-2.5 py-1 text-[12.5px] font-semibold text-red-700 ring-1 ring-red-200">
-              <ClockIcon /> ၁ ရက်ကျော် <span className="num">{heldOld}</span>
-            </span>
-          ) : null}
-          <span className="whitespace-nowrap text-[13.5px] font-semibold text-amber-900">ကြည့်မယ် →</span>
+          <span className="col-span-2 text-[13px] leading-loose text-amber-900 md:col-span-1 md:col-start-2 md:row-start-2">
+            ငွေရှင်းပြီးမှ ရောင်းရငွေထဲ ထည့်တွက်ပါမယ်။
+          </span>
+          <span className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-amber-200 pt-2 md:col-span-1 md:col-start-3 md:row-span-2 md:row-start-1 md:border-0 md:pt-0">
+            {heldOld ? (
+              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-red-50 px-2.5 py-1 text-[12.5px] font-semibold leading-loose text-red-700 ring-1 ring-red-200">
+                <ClockIcon /> ၁ ရက်ကျော် <span className="num">{heldOld}</span> ခု
+              </span>
+            ) : null}
+            <span className="ml-auto whitespace-nowrap text-[13.5px] font-semibold leading-loose text-amber-900">ကြည့်မယ် →</span>
+          </span>
         </Link>
       ) : null}
 

@@ -73,7 +73,7 @@ export function OnlineStatus() {
 export function HeaderSearch() {
   return (
     <form action="/app/products" role="search" className="relative min-w-0 flex-1 md:max-w-md">
-      <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-dim/60" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+      <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-2 sm:left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-dim/60" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
         <circle cx="11" cy="11" r="7" />
         <path d="M20 20l-3.5-3.5" />
       </svg>
@@ -82,8 +82,8 @@ export function HeaderSearch() {
         name="q"
         enterKeyHint="search"
         aria-label="ကုန်ပစ္စည်း၊ အော်ဒါ ရှာမယ်"
-        placeholder="ကုန်ပစ္စည်း၊ အော်ဒါ ရှာမယ်…"
-        className="h-11 w-full rounded-xl bg-[#f6f4f5] pl-10 pr-3 text-[16px] outline-none ring-1 ring-black/[.06] transition-shadow placeholder:text-ink-dim/55 focus:bg-white focus:ring-2 focus:ring-pink-400 md:text-[14.5px]"
+        placeholder="ရှာရန်"
+        className="h-11 w-full rounded-xl bg-[#f6f4f5] pl-7 pr-1 sm:pl-10 sm:pr-3 text-[16px] outline-none ring-1 ring-black/[.06] transition-shadow placeholder:text-ink-dim/55 focus:bg-white focus:ring-2 focus:ring-pink-400 md:text-[14.5px]"
       />
     </form>
   );

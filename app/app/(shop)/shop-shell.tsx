@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemePicker } from "@/app/_components/theme-picker";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -204,7 +205,7 @@ export function ShopShell({
 
   return (
     <AccessCtx value={access}>
-      <div className="lp flex min-h-dvh flex-1 bg-[#f6f4f5] text-pink-950">
+      <div className="ep-ui lp flex min-h-dvh flex-1 bg-[#f6f4f5] text-pink-950">
         {/* desktop sidebar */}
         <aside
           id="shop-sidebar"
@@ -300,6 +301,7 @@ export function ShopShell({
               </Link>
               <OnlineStatus />
               <Clock />
+              <ThemePicker compact />
               <Notifications />
               {profile}
             </div>

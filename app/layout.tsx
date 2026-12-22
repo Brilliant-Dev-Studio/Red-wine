@@ -39,8 +39,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${archivo.variable} ${poppins.variable} ${myanmar.variable} h-full antialiased`}
     >
+      <head>
+        {/* Resolve before first paint. Only the login and shop shells consume these attributes. */}
+        <script dangerouslySetInnerHTML={{ __html: `(function(){
+          var root=document.documentElement, mode;
+          try { mode=localStorage.getItem('easypos.appearance'); } catch {}
+          if(mode!=='light' && mode!=='dark') mode='system';
+          root.dataset.appearance=mode;
+          root.dataset.theme=mode==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):mode;
+        })()` }} />
+      </head>
       <body className="min-h-full flex flex-col font-sans">
         <RegisterPwa />
         {children}

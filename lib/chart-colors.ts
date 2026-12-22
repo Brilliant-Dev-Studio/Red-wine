@@ -23,9 +23,9 @@ export const STATUS = {
 
 /** Chart chrome: text never wears a series colour. */
 export const CHART_INK = {
-  primary: "#1c0410",
-  secondary: "#6b5a62",
-  grid: "#efe9ec",
-  axis: "#d9d0d4",
-  surface: "#ffffff",
+  primary: "var(--chart-primary, #1c0410)",
+  secondary: "var(--chart-secondary, #6b5a62)",
+  grid: "var(--chart-grid, #efe9ec)",
+  axis: "var(--chart-axis, #d9d0d4)",
+  surface: "var(--chart-surface, #ffffff)",
 } as const;

@@ -52,7 +52,7 @@ export function MoneyTrend({ buckets, granularity, showProfit = true }: { bucket
             </p>
           ) : null}
         </div>
-        <div role="tablist" aria-label="ပြမယ့် တန်ဖိုး" className="flex flex-wrap rounded-2xl bg-[#f6f4f5] p-1">
+        <div role="tablist" aria-label="ပြမယ့် တန်ဖိုး" className="grid w-full grid-cols-2 rounded-2xl bg-[#f6f4f5] p-1 sm:flex sm:w-auto sm:flex-wrap">
           {(Object.keys(MEASURES) as Measure[]).filter((t) => t === "gross" ? showProfit && net : showProfit || t !== "profit").map((t) => (
             <button
               key={t}
@@ -60,7 +60,7 @@ export function MoneyTrend({ buckets, granularity, showProfit = true }: { bucket
               role="tab"
               aria-selected={k === t}
               onClick={() => setK(t)}
-              className={`h-11 whitespace-nowrap rounded-xl px-3.5 text-[13.5px] font-semibold transition-colors ${k === t ? "bg-white text-pink-950 shadow-sm ring-1 ring-black/[.06]" : "text-ink-dim hover:text-pink-950"}`}
+              className={`min-h-11 rounded-xl px-1 text-[13px] leading-loose sm:px-3.5 sm:text-[13.5px] font-semibold transition-colors ${k === t ? "bg-white text-pink-950 shadow-sm ring-1 ring-black/[.06]" : "text-ink-dim hover:text-pink-950"}`}
             >
               {title(t)}
             </button>

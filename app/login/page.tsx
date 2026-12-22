@@ -1,3 +1,4 @@
+import { ThemePicker } from "@/app/_components/theme-picker";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,7 +29,7 @@ const wallets: [string, string, string][] = [
 
 export default function LoginPage() {
   return (
-    <main className="lp flex flex-1 flex-col bg-[#faf8f6] text-pink-950 lg:grid lg:grid-cols-[1fr_1.05fr]">
+    <main className="ep-ui lp flex flex-1 flex-col bg-[#faf8f6] text-pink-950 lg:grid lg:grid-cols-[1fr_1.05fr]">
       {/* brand panel */}
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-pink-500 to-pink-700 p-10 text-white lg:flex xl:p-14">
         <div aria-hidden className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10" />
@@ -75,9 +76,12 @@ export default function LoginPage() {
       {/* form */}
       <div className="flex flex-1 items-center justify-center px-5 py-12 short:py-6">
         <div className="w-full max-w-[400px]">
-          <Link href="/" className="lg:hidden">
-            <LogoMark />
-          </Link>
+          <div className="flex items-center justify-end gap-2">
+            <Link href="/" className="mr-auto lg:hidden">
+              <LogoMark />
+            </Link>
+            <ThemePicker />
+          </div>
 
           <LoginTabs />
 

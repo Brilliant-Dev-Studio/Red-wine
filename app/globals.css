@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./shop-theme.css";
 
 /* Short screens (laptops, landscape tablets): tighter vertical spacing. */
 @custom-variant short {
@@ -50,17 +51,6 @@
   /* pink-500 on white is 4.35:1 and fails AA for body text.
      Any pink text below 18px uses this instead. */
   --pink-text: var(--pink-600);
-}
-
-[data-theme="dark"] {
-  --surface: var(--pink-950);
-  --surface-raised: #2a0813;
-  --border: #4a1b30;
-  --border-strong: #5a2840;
-  --on-surface: #ffffff;
-  --on-surface-dim: var(--pink-300);
-  --action-hover: var(--pink-400);
-  --pink-text: var(--pink-300);
 }
 
 @theme inline {
