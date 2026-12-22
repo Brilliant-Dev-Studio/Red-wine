@@ -70,7 +70,7 @@ async function ReportsBody({ searchParams }: { searchParams: PageProps<"/app/rep
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[["ရောင်းရငွေ", s.revenue-adj.refunds],["အသားတင် ပြန်အမ်းငွေ",adj.refunds],["ဆိုင်အသုံးစရိတ်",adj.expenses],["အသားတင်အမြတ်",s.profit+adj.profit]].map(([label,value])=><div key={label} className="rounded-2xl bg-pink-50 p-3"><p className="text-sm">{label}</p><strong className="num text-lg">{m.amt(Number(value))}</strong></div>)}
         </div>
-        <p className="mt-3 text-sm text-ink-dim">အောက်ပါ မူရင်းအရောင်းစာရင်း၊ နေ့ချုပ်နှင့် Excel တွင် ဤပြင်ဆင်ချက်များ မပါဝင်ပါ။</p>
+        <p className="mt-3 text-sm text-ink-dim">အောက်တွင် မူရင်းအရောင်းစာရင်းကို ပြထားသည်။ နေ့ချုပ်နှင့် Excel တွင် အသားတင်ပမာဏပါ ကြည့်နိုင်သည်။</p>
       </section>}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Tile icon="money-bag" tint="bg-pink-50" label="ရောင်းရငွေ" value={m.fmt(s.revenue)} unit={m.unit} delta={change(s.revenue, p.revenue)} />

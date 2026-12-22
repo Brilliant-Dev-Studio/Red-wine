@@ -3,6 +3,7 @@ import { methodLabel } from "@/app/_components/payment-method";
 import { fmtYmd } from "@/lib/date-range";
 import { money, type Money } from "@/lib/currency";
 import type { ReceiptInfo } from "@/lib/shop-settings";
+import { afterReturns, emptyTotals, invoiceNo, netFlow } from "@/lib/operations-report";
 import type { ZReport } from "@/lib/z-report-data";
 
 /*
@@ -13,7 +14,15 @@ import type { ZReport } from "@/lib/z-report-data";
 
 const EXACT: CSSProperties = { WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" };
 const fmtAt = (iso: string) =>
-  new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Yangon", day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+  new Date(iso).toLocaleString("en-GB", {
+    timeZone: "Asia/Yangon",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
 const weekday = (ymd: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(`${ymd}T00:00:00Z`));
 
 /** Counts (orders, items) — not money, so never decimals. */
@@ -24,6 +33,9 @@ type Section = { id: string; title: string; lines: Line[]; total?: { k: string; 
 
 function sections(z: ZReport, m: Money): Section[] {
   const out: Section[] = [];
+  const ops = z.operations;
+  const t = ops.total;
+  const revenue = afterReturns(z.net, t);
   out.push({
     id: "sales",
     title: "အရောင်း",
@@ -32,9 +44,11 @@ function sections(z: ZReport, m: Money): Section[] {
       { k: "ရောင်းခဲ့တဲ့ ပစ္စည်း", v: `${fmtN(z.items)} ခု` },
       { k: "စုစုပေါင်း (လျှော့ဈေး မနှုတ်ခင်)", v: m.fmt(z.gross) },
       { k: "လျှော့ဈေး", v: z.discount ? `-${m.fmt(z.discount)}` : m.fmt(0) },
-      ...(z.extrasByLabel.length ? z.extrasByLabel.map((x) => ({ k: x.label, v: `+${m.fmt(x.amount)}`, sub: true })) : [{ k: "အပိုကုန်ကျစရိတ် (ပို့ခ စသည်)", v: m.fmt(0) }]),
+      ...(z.extrasByLabel.length
+        ? z.extrasByLabel.map((x) => ({ k: x.label, v: `+${m.fmt(x.amount)}`, sub: true }))
+        : [{ k: "အပိုကုန်ကျစရိတ် (ပို့ခ စသည်)", v: m.fmt(0) }]),
     ],
-    total: { k: "ရောင်းရငွေ (Net)", v: m.fmt(z.net) },
+    total: { k: "မူရင်း ရောင်းရငွေ", v: m.fmt(z.net) },
   });
 
   out.push({
@@ -60,6 +74,75 @@ function sections(z: ZReport, m: Money): Section[] {
     total: { k: "ငွေဝင် စုစုပေါင်း", v: m.fmt(takings) },
   });
 
+  out.push({
+    id: "returns",
+    title: "ပြန်အပ် / လဲလှယ်",
+    lines: [
+      { k: "ပြန်အမ်းငွေ", v: m.fmt(t.refunds) },
+      { k: "လဲလှယ် ထပ်ရငွေ", v: m.fmt(t.extra) },
+    ],
+    total: { k: "အသားတင် ရောင်းရငွေ", v: m.fmt(revenue) },
+  });
+  for (const r of ops.returns) {
+    out.push({
+      id: r.id,
+      title: "#" + r.reference + " · " + r.by,
+      lines: [
+        ...r.lines.map((l, i) => ({ k: (i ? "လဲယူ · " : "ပြန်အပ် · ") + l.name + " × " + l.qty + " " + l.unit, v: "" })),
+        { k: r.note, v: "", sub: true },
+        { k: (r.amount < 0 ? "ထပ်ရ · " : "အမ်း · ") + methodLabel(r.method), v: m.fmt(Math.abs(r.amount)), bold: true },
+      ],
+    });
+  }
+  if (ops.owner) {
+    out.push({
+      id: "purchases",
+      title: "အဝယ်နှင့် ကုန်သည်အကြွေး",
+      lines: [
+        { k: "အဝယ်ဖိုး", v: m.fmt(t.purchases) },
+        { k: "ဝယ်စဉ်ပေးငွေ", v: m.fmt(t.paid) },
+        { k: "ထပ်ဆပ်ငွေ", v: m.fmt(t.settlements) },
+        ...ops.suppliers
+          .filter((v) => v.balance || v.purchased || v.settled)
+          .flatMap((v) => [
+            { k: v.name + " · ပေးရန်ကျန်", v: m.fmt(v.balance), bold: true },
+            ...(v.due ? [{ k: "ပေးရန် " + v.due + (v.overdue ? " · ရက်ကျော်" : ""), v: v.overdue ? m.fmt(v.overdue) : "", sub: true }] : []),
+          ]),
+      ],
+      total: { k: "ပေးရန်ကျန် စုစုပေါင်း", v: m.fmt(ops.suppliers.reduce((n, v) => n + v.balance, 0)) },
+    });
+    for (const e of ops.purchases) {
+      out.push({
+        id: e.id,
+        title: e.vendor + " · #" + invoiceNo(e),
+        lines: [
+          ...e.lines.map((l) => ({ k: l.name + " × " + fmtN(l.qty) + " " + l.unit, v: m.fmt(l.qty * l.cost) })),
+          { k: (e.kind === "purchase" ? "ဝယ်စဉ်ပေး · " : "ထပ်ဆပ် · ") + methodLabel(e.method), v: m.fmt(e.paid), bold: true },
+          { k: e.by + (e.note ? " · " + e.note : ""), v: "", sub: true },
+        ],
+      });
+    }
+    out.push({
+      id: "expenses",
+      title: "ဆိုင်အသုံးစရိတ်",
+      lines: ops.expenses.map((e) => ({
+        k: [e.category, methodLabel(e.method), e.by, e.note].filter(Boolean).join(" · "),
+        v: m.fmt(e.amount),
+      })),
+      total: { k: "စုစုပေါင်း", v: m.fmt(t.expenses) },
+    });
+    const incoming = new Map(z.methods.map((x) => [String(x.method), x.sale + x.repay]));
+    out.push({
+      id: "flows",
+      title: "နည်းလမ်းအလိုက် အသားတင်ငွေဝင်",
+      lines: [...new Set([...incoming.keys(), ...ops.methods.keys()])].map((k) => ({
+        k: methodLabel(k),
+        v: m.fmt(netFlow(incoming.get(k) ?? 0, ops.methods.get(k) ?? emptyTotals())),
+      })),
+      total: { k: "အသားတင်ငွေဝင်", v: m.fmt(netFlow(takings, t)) },
+    });
+  }
+
   const cash = z.methods.find((x) => x.method === "cash");
   // Foreign cash sits in its own pile; its change came out of the shop-currency cash.
   const fxIn = z.fx.reduce((t, x) => t + x.value, 0);
@@ -82,7 +165,17 @@ function sections(z: ZReport, m: Money): Section[] {
     id: "drawer",
     title: "ငွေအံဆွဲ",
     lines: [
-      { k: z.fx.length ? `${m.unit} ငွေသား ရှိရမယ်` : "ငွေသား ရ (ရောင်း + ပြန်ဆပ်)", v: m.fmt((cash?.sale ?? 0) + (cash?.repay ?? 0) - fxIn - fxOut), bold: true },
+      {
+        k: z.fx.length ? `${m.unit} ငွေသား ဝင်ငွေ` : "ငွေသား ရ (ရောင်း + ပြန်ဆပ်)",
+        v: m.fmt((cash?.sale ?? 0) + (cash?.repay ?? 0) - fxIn - fxOut),
+        bold: true,
+      },
+      ...(ops.owner
+        ? [
+            { k: "အဝယ်၊ အကြွေးဆပ်၊ ပြန်လဲ၊ အသုံးစရိတ် (±)", v: m.fmt(t.cash) },
+            { k: "ငွေသား အပြောင်းအလဲ (အဖွင့်ငွေ မပါ)", v: m.fmt((cash?.sale ?? 0) + (cash?.repay ?? 0) - fxIn - fxOut + t.cash), bold: true },
+          ]
+        : []),
       ...z.fx.map((x) => ({ k: `${money(x.code).unit} ငွေသား ရှိရမယ်`, v: money(x.code).fmt(x.amount), bold: true })),
       { k: "Tip (ဝန်ထမ်းအတွက်၊ ရောင်းရငွေ မဟုတ်)", v: m.fmt(z.tip) },
       { k: "ရေတွက်ရ ငွေသား", v: "................" },
@@ -90,17 +183,42 @@ function sections(z: ZReport, m: Money): Section[] {
     ],
   });
 
-  if (z.cost !== null)
+  for (const [i, d] of ops.shifts.entries()) {
+    const lines: Line[] = [{ k: d.by + " · " + fmtAt(d.opened.toISOString()), v: m.fmt(d.opening) }];
+    if (d.closed && d.totals && d.target !== null && d.counted !== null) {
+      lines.push(
+        { k: "ရောင်း + အကြွေးရ", v: m.fmt(d.totals.sales + d.totals.repay) },
+        { k: "အဝယ် / အကြွေးဆပ်", v: m.fmt(d.totals.purchases) },
+        { k: "ပြန်အပ် / လဲလှယ်", v: m.fmt(d.totals.refunds) },
+        { k: "အသုံးစရိတ်", v: m.fmt(d.totals.expenses) },
+        { k: "ရှိရမည့်ငွေ", v: m.fmt(d.target), bold: true },
+        { k: d.closer + " · " + fmtAt(d.closed.toISOString()), v: m.fmt(d.counted), bold: true }
+      );
+      if (d.note) lines.push({ k: d.note, v: "", sub: true });
+    }
+    out.push({
+      id: "shift-" + i,
+      title: "အဖွင့်အပိတ် · " + (i + 1),
+      lines,
+      total: { k: "ပို / လို", v: d.difference === null ? "မပိတ်ရသေး" : m.fmt(d.difference) },
+    });
+  }
+  if (z.cost !== null) {
+    const profit = z.net - z.cost + t.profit;
     out.push({
       id: "profit",
       title: "အမြတ်",
       lines: [
-        { k: "ရောင်းရငွေ", v: m.fmt(z.net) },
-        { k: "ဝယ်ရင်း", v: `-${m.fmt(z.cost)}` },
-        { k: "Margin", v: `${z.net ? Math.round(((z.net - z.cost) / z.net) * 100) : 0}%`, sub: true },
+        { k: "မူရင်း ရောင်းရငွေ", v: m.fmt(z.net) },
+        { k: "ရောင်းပြီးပစ္စည်း ဝယ်ရင်း", v: m.fmt(-z.cost) },
+        { k: "ပြန်အပ် / လဲလှယ် အမြတ်ပြောင်းလဲမှု", v: m.fmt(t.profit + t.expenses) },
+        { k: "အကြမ်းအမြတ်", v: m.fmt(profit + t.expenses), bold: true },
+        { k: "ဆိုင်အသုံးစရိတ်", v: m.fmt(-t.expenses) },
+        { k: "အသားတင် Margin", v: revenue > 0 ? Math.round((profit / revenue) * 100) + "%" : "—", sub: true },
       ],
-      total: { k: "အကြမ်း အမြတ်", v: m.fmt(z.net - z.cost) },
+      total: { k: "အသားတင်အမြတ်", v: m.fmt(profit) },
     });
+  }
 
   if (z.byStaff.length)
     out.push({
@@ -112,7 +230,9 @@ function sections(z: ZReport, m: Money): Section[] {
   out.push({
     id: "top",
     title: "အရောင်းရဆုံး ပစ္စည်း",
-    lines: z.top.length ? z.top.map((t, i) => ({ k: `${i + 1}. ${t.name} × ${fmtN(t.qty)}`, v: m.fmt(t.amount) })) : [{ k: "ဒီနေ့ ရောင်းထားတာ မရှိပါ", v: "" }],
+    lines: z.top.length
+      ? z.top.map((t, i) => ({ k: `${i + 1}. ${t.name} × ${fmtN(t.qty)}`, v: m.fmt(t.amount) }))
+      : [{ k: "ဒီနေ့ ရောင်းထားတာ မရှိပါ", v: "" }],
   });
   return out;
 }
@@ -153,7 +273,7 @@ function ZRoll({ z, meta, narrow }: { z: ZReport; meta: ZMeta; narrow: boolean }
       ))}
 
       {sections(z, m).map((s) => (
-        <section key={s.id} className="mt-2">
+        <section key={s.id} className="mt-2 [overflow-wrap:anywhere]">
           <p className="border-y-[1.5px] border-black py-0.5 font-bold">{s.title}</p>
           <div className="mt-0.5 space-y-px">
             {s.lines.map((l, i) => (
@@ -161,7 +281,10 @@ function ZRoll({ z, meta, narrow }: { z: ZReport; meta: ZMeta; narrow: boolean }
             ))}
           </div>
           {s.total ? (
-            <div className="mt-1 flex items-baseline justify-between gap-2 bg-black px-1.5 py-0.5 font-extrabold text-white" style={{ fontSize: narrow ? 12.5 : 14.5 }}>
+            <div
+              className="mt-1 flex items-baseline justify-between gap-2 bg-black px-1.5 py-0.5 font-extrabold text-white"
+              style={{ fontSize: narrow ? 12.5 : 14.5 }}
+            >
               <span className="min-w-0">{s.total.k}</span>
               <span className="num shrink-0 whitespace-nowrap">{s.total.v}</span>
             </div>
@@ -225,7 +348,7 @@ function ZPage({ z, meta }: { z: ZReport; meta: ZMeta }) {
       {/* headline numbers */}
       <div className="mt-[4mm] grid grid-cols-4 gap-[3mm]">
         {[
-          ["ရောင်းရငွေ", m.fmt(z.net)],
+          ["အသားတင်ရောင်းရငွေ", m.fmt(afterReturns(z.net, z.operations.total))],
           ["အော်ဒါ", fmtN(z.orders)],
           ["ငွေဝင်", m.fmt(z.methods.reduce((t, x) => t + x.sale + x.repay, 0))],
           ["အကြွေး ရောင်း", m.fmt(z.creditSold)],
@@ -237,9 +360,12 @@ function ZPage({ z, meta }: { z: ZReport; meta: ZMeta }) {
         ))}
       </div>
 
-      <div className="mt-[4mm] grid grid-cols-2 items-start gap-[5mm]">
+      <div className="mt-[4mm] grid grid-cols-2 items-start gap-[5mm] print:block print:space-y-3">
         {all.map((s) => (
-          <table key={s.id} className={`w-full break-inside-avoid border-collapse ${s.id === "top" ? "col-span-2" : ""}`}>
+          <table
+            key={s.id}
+            className={`w-full min-w-0 border-collapse [overflow-wrap:anywhere] print:break-inside-auto ${s.id === "top" ? "col-span-2" : ""}`}
+          >
             <thead>
               <tr>
                 <th colSpan={2} className={`${cell} bg-[#e4e4e7] text-left font-bold`}>
@@ -249,7 +375,7 @@ function ZPage({ z, meta }: { z: ZReport; meta: ZMeta }) {
             </thead>
             <tbody>
               {s.lines.map((l, i) => (
-                <tr key={i} className={l.bold ? "font-bold" : ""}>
+                <tr key={i} className={`break-inside-avoid ${l.bold ? "font-bold" : ""}`}>
                   <td className={`${cell} break-words ${l.sub ? "pl-[6mm] text-[.92em]" : ""}`}>{l.k}</td>
                   <td className={`${cell} num w-[32%] whitespace-nowrap text-right`}>{l.v}</td>
                 </tr>

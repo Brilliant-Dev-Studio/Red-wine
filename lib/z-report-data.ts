@@ -1,6 +1,7 @@
 import "server-only";
 import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { addDays, startOf } from "./date-range";
+import { operationReport, type OperationReport, type ReportAccess } from "./operations-report";
 import { db } from "./db";
 import { payment, PAYMENT_METHODS, sale, saleItem, staff, type PaymentMethod } from "./db/schema";
 import { shopSettings } from "./shop-settings";
@@ -17,6 +18,7 @@ export type ZMethodRow = { method: PaymentMethod; sale: number; repay: number; n
 
 export type ZReport = {
   day: string;
+  operations: OperationReport;
   orders: number;
   /** Units sold (as rung up, e.g. 2 ဖာ = 2). */
   items: number;
@@ -47,13 +49,13 @@ export type ZReport = {
   lastNo: number | null;
 };
 
-export async function getZReport(shop: typeof shopTable.$inferSelect, day: string, { showCost }: { showCost: boolean }): Promise<ZReport> {
+export async function getZReport(shop: typeof shopTable.$inferSelect, day: string, { showCost, access }: { showCost: boolean; access: ReportAccess }): Promise<ZReport> {
   const start = startOf(day);
   const end = startOf(addDays(day, 1));
   const ofDay = and(eq(sale.shopId, shop.id), gte(sale.createdAt, start), lt(sale.createdAt, end));
   const extrasSum = sql<number>`coalesce((select sum((e->>'amount')::int) from jsonb_array_elements(${sale.extras}) e), 0)`;
 
-  const [[tot], [lines], pays, [atSale], fxRows, extras, people, top] = await Promise.all([
+  const [[tot], [lines], pays, [atSale], fxRows, extras, people, top, operations] = await Promise.all([
     db
       .select({
         orders: sql<number>`count(*)::int`,
@@ -115,6 +117,7 @@ export async function getZReport(shop: typeof shopTable.$inferSelect, day: strin
       .groupBy(saleItem.name)
       .orderBy(desc(sql`sum(${saleItem.qty} * ${saleItem.price})`))
       .limit(10),
+    operationReport(shop.id, { from: day, to: day }, access),
   ]);
 
   // Methods the till offers, plus any that took money today anyway.
@@ -128,6 +131,7 @@ export async function getZReport(shop: typeof shopTable.$inferSelect, day: strin
   const repayRows = pays.filter((p) => p.kind === "repay");
   return {
     day,
+    operations,
     orders: tot.orders,
     items: lines.items,
     gross: tot.net + tot.discount - tot.extras,

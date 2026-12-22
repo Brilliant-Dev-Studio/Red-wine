@@ -25,6 +25,8 @@ export async function GET(request: Request) {
   if (params.format === "xlsx") {
     const { reportsWorkbook } = await import("@/lib/reports-xlsx");
     const file = await reportsWorkbook(visible, shopMoney(ctx.shop), {
+      shopId: ctx.shop.id,
+      access: { owner: ctx.actor.kind === "owner", actorId: ctx.actor.id, refund: ctx.actor.perms.refund },
       shop: ctx.shop.name,
       period: presetLabel[range.preset],
       from: range.from,

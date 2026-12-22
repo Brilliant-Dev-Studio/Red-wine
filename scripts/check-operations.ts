@@ -5,7 +5,8 @@ import { db } from "../lib/db";
 import { user, shop, sale, saleItem, shift, catalogItem, itemVariant, payment, entry } from "../lib/db/schema";
 import { postOperation, cashTotals, outstanding, adjustments } from "../lib/operations-store";
 import { expected, refundable, type Operation } from "../lib/operations";
-import { todayYmd } from "../lib/date-range";
+import { operationReport, periodTotals, afterReturns, netFlow } from "../lib/operations-report";
+import { todayYmd, startOf, addDays } from "../lib/date-range";
 const uuid = () => crypto.randomUUID();
 async function main() {
   const url = new URL(process.env.DATABASE_URL!);
@@ -99,6 +100,41 @@ async function main() {
     const report = await adjustments(shopId, { preset: "today", from: todayYmd(), to: todayYmd() });
     assert.deepEqual(report, { expenses: 30, refunds: 79, profit: -49 });
     assert.equal((await db.select().from(entry).where(eq(entry.shopId, shopId))).length, 6);
+    const day = todayYmd();
+    const access = { owner: true, actorId: id, refund: true };
+    const range = { from: day, to: day };
+    const ops = await operationReport(shopId, range, access);
+    assert.equal(ops.suppliers[0].balance, 0);
+    assert.equal(ops.total.purchases, 580);
+    assert.equal(ops.total.settlements, 480);
+    assert.equal(ops.total.paid, 100);
+    assert.equal(afterReturns(199, ops.total), 120);
+    assert.equal(netFlow(259, ops.total), -430);
+    assert.equal(ops.methods.get("bank")?.settlements, 180);
+    assert.equal(ops.total.cash + 259 + 1000, target);
+    assert.equal(ops.shifts[0].difference, 700 - target);
+    assert.deepEqual(ops.days.get(day), ops.total);
+    const totals = await periodTotals([shopId, other], range);
+    assert.equal(totals.has(other), false);
+    assert.deepEqual(totals.get(shopId), {shopId, ...ops.total});
+    const limited = await operationReport(shopId, range, {owner:false, actorId:other, refund:false});
+    assert.deepEqual([limited.suppliers,limited.expenses,limited.shifts,limited.returns,limited.purchases],[[],[],[],[],[]]);
+    // Later repayments and shift closes must not leak into the earlier day's figures.
+    const tomorrow = addDays(day,1);
+    const midnight = startOf(tomorrow);
+    await db.update(entry).set({createdAt:midnight}).where(eq(entry.invoiceId,invoice));
+    await db.update(shift).set({closedAt:midnight}).where(eq(shift.id,shiftId));
+    const historical = await operationReport(shopId, range, access);
+    assert.equal(historical.suppliers[0].balance,480);
+    assert.equal(historical.purchases[0].balance,480);
+    assert.equal(historical.shifts[0].counted,null);
+    assert.equal(historical.shifts[0].target,null);
+    const next = await operationReport(shopId,{from:tomorrow,to:tomorrow},access);
+    assert.equal(next.total.purchases,0);
+    assert.equal(next.total.settlements,480);
+    assert.equal(next.suppliers[0].balance,0);
+    assert.equal(next.shifts[0].counted,700);
+    console.log("PASS report totals, payment methods, permissions, Yangon cutoff and overnight shifts");
     console.log(
       "PASS purchases, supplier debts, concurrency, shop isolation, rollback, duplicate protection, stock, refund, exchange, shifts, profit"
     );

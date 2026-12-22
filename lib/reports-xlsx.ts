@@ -1,4 +1,6 @@
 import "server-only";
+import { operationReport, periodTotals, emptyTotals, afterReturns, netFlow, invoiceNo, type ReportAccess } from "./operations-report";
+import { previousRange } from "./date-range";
 import ExcelJS from "exceljs";
 import { methodLabel } from "@/app/_components/payment-method";
 import type { Money } from "./currency";
@@ -11,7 +13,17 @@ import type { Reports, ShopTotals } from "./reports-data";
  * are formulas. Cost and profit columns only exist when the reader may see them.
  */
 
-export type XlsxMeta = { shop: string; period: string; from: string; to: string; by: string; showCost: boolean; branches?: ShopTotals[] };
+export type XlsxMeta = {
+  shopId: string;
+  access: ReportAccess;
+  shop: string;
+  period: string;
+  from: string;
+  to: string;
+  by: string;
+  showCost: boolean;
+  branches?: ShopTotals[];
+};
 
 const PINK = "FFFCE7F3";
 const GREY = "FFF4F1F2";
@@ -31,10 +43,26 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
   const at = (iso: string) => new Date(new Date(iso).getTime() + YANGON_MS); // Yangon wall time, written as-is
   const pct = (a: number, b: number) => (b ? a / b : 0);
   const c = meta.showCost;
+  const range = { from: meta.from, to: meta.to, preset: "custom" as const };
+  const [ops, prior, branchTotals] = await Promise.all([
+    operationReport(meta.shopId, range, meta.access),
+    periodTotals([meta.shopId], previousRange(range)),
+    periodTotals(meta.branches?.map((b) => b.id) ?? [], range),
+  ]);
+  const a = ops.total,
+    b = prior.get(meta.shopId) ?? emptyTotals();
+  const amount = (head: string): Col => ({ head, width: 21, kind: "money" });
+  const text = (head: string, width = 26): Col => ({ head, width, kind: "text" });
+  const time = (head: string): Col => ({ head, width: 22, kind: "datetime" });
+  const date = (d: Date) => at(d.toISOString());
+  const optional = (n: number | null) => (n === null ? null : w(n));
 
   /** One table sheet: title lines, bold tinted header, frozen + filterable, optional SUM row. */
   function table(name: string, cols: Col[], rows: Cell[][], sums: number[] = []) {
-    const ws = wb.addWorksheet(name, { views: [{ state: "frozen", ySplit: 4 }], pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+    const ws = wb.addWorksheet(name, {
+      views: [{ state: "frozen", ySplit: 4 }],
+      pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+    });
     ws.columns = cols.map((col) => ({ width: col.width }));
     title(ws, name, cols.length);
 
@@ -47,10 +75,11 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
       cell.alignment = { vertical: "middle", horizontal: col.kind && col.kind !== "text" ? "right" : "left", wrapText: true };
       cell.border = { bottom: { style: "thin", color: { argb: LINE } } };
     });
-    head.height = 24;
+    head.height = 44;
 
     rows.forEach((r, ri) => {
       const row = ws.getRow(5 + ri);
+      row.height = 24;
       r.forEach((v, i) => {
         const cell = row.getCell(i + 1);
         cell.value = v;
@@ -103,7 +132,7 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
   const s = data.summary;
   const p = data.previous;
   const sum = wb.addWorksheet("အကျဉ်းချုပ်", { pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
-  sum.columns = [{ width: 34 }, { width: 18 }, { width: 18 }, { width: 12 }];
+  sum.columns = [{ width: 42 }, { width: 18 }, { width: 18 }, { width: 12 }];
   title(sum, "အကျဉ်းချုပ်", 4);
   const head = sum.getRow(4);
   ["", "ဒီကာလ", "အရင် ကာလ", "ပြောင်းလဲ"].forEach((v, i) => {
@@ -119,11 +148,11 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
     ["ပစ္စည်း တန်ဖိုး", w(s.gross), w(p.gross), "money"],
     ["လျှော့စျေး", w(s.discount), w(p.discount), "money"],
     ["အပို ကြေး (ပို့ခ စသည်)", w(s.extras), w(p.extras), "money"],
-    ["ရောင်းရငွေ", w(s.revenue), w(p.revenue), "money", true],
+    ["မူရင်းရောင်းရငွေ", w(s.revenue), w(p.revenue), "money", true],
     ...(c
       ? ([
           ["ဝယ်ရင်း", w(s.cost), w(p.cost), "money"],
-          ["အမြတ်", w(s.profit), w(p.profit), "money", true],
+          ["အကြမ်းအမြတ်", w(s.profit), w(p.profit), "money", true],
           ["Margin", pct(s.profit, s.revenue), pct(p.profit, p.revenue), "pct"],
         ] satisfies SumLine[])
       : []),
@@ -132,6 +161,20 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
     ["အကြွေး ပေးထား", w(s.due), w(p.due), "money"],
     ["Tip (ဝန်ထမ်းအတွက်)", w(s.tip), w(p.tip), "money"],
   ];
+  const compare = (name: string, current: number, previous: number, strong = false) => lines.push([name, w(current), w(previous), "money", strong]);
+  compare("ပြန်အမ်းငွေ", a.refunds, b.refunds);
+  compare("လဲလှယ် ထပ်ရငွေ", a.extra, b.extra);
+  compare("အသားတင် ရောင်းရငွေ", afterReturns(s.revenue, a), afterReturns(p.revenue, b), true);
+  if (c) {
+    compare("ပြန်အပ် / လဲလှယ် အမြတ်ပြောင်းလဲမှု", a.profit + a.expenses, b.profit + b.expenses);
+    compare("ဆိုင်အသုံးစရိတ်", a.expenses, b.expenses);
+    compare("အသားတင်အမြတ်", s.profit + a.profit, p.profit + b.profit, true);
+  }
+  if (ops.owner) {
+    compare("အဝယ်ဖိုး", a.purchases, b.purchases);
+    compare("ဝယ်စဉ်ပေးငွေ", a.paid, b.paid);
+    compare("ကုန်သည်ထံ ထပ်ဆပ်ငွေ", a.settlements, b.settlements);
+  }
   lines.forEach(([k, a, b, kind, strong], i) => {
     const row = sum.getRow(5 + i);
     row.getCell(1).value = k;
@@ -154,11 +197,37 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
       { head: "ရောင်းရငွေ", width: 15, kind: "money" },
       { head: "လျှော့စျေး", width: 13, kind: "money" },
       { head: "အပိုကုန်ကျစရိတ်", width: 13, kind: "money" },
-      ...(c ? [{ head: "ဝယ်ရင်း", width: 14, kind: "money" as const }, { head: "အမြတ်", width: 14, kind: "money" as const }] : []),
-      { head: "အကြွေး", width: 13, kind: "money" },
+      ...(c
+        ? [
+            { head: "ဝယ်ရင်း", width: 14, kind: "money" as const },
+            { head: "အမြတ်", width: 14, kind: "money" as const },
+          ]
+        : []),
+      amount("အကြွေး"),
+      amount("ပြန်အမ်းငွေ"),
+      amount("လဲလှယ် ထပ်ရငွေ"),
+      amount("အသားတင် ရောင်းရငွေ"),
+      ...(c ? [amount("ဆိုင်အသုံးစရိတ်"), amount("အသားတင်အမြတ်")] : []),
+      ...(ops.owner ? [amount("အဝယ်ဖိုး"), amount("ဝယ်စဉ်ပေးငွေ"), amount("အကြွေးဆပ်ငွေ")] : []),
     ],
-    data.days.map((d) => [day(d.day), d.orders, w(d.revenue), w(d.discount), w(d.extras), ...(c ? [w(d.cost), w(d.profit)] : []), w(d.due)]),
-    c ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5],
+    data.days.map((d) => {
+      const t = ops.days.get(d.day) ?? emptyTotals();
+      return [
+        day(d.day),
+        d.orders,
+        w(d.revenue),
+        w(d.discount),
+        w(d.extras),
+        ...(c ? [w(d.cost), w(d.profit)] : []),
+        w(d.due),
+        w(t.refunds),
+        w(t.extra),
+        w(afterReturns(d.revenue, t)),
+        ...(c ? [w(t.expenses), w(d.profit + t.profit)] : []),
+        ...(ops.owner ? [w(t.purchases), w(t.paid), w(t.settlements)] : []),
+      ];
+    }),
+    Array.from({ length: 8 + (c ? 4 : 0) + (ops.owner ? 3 : 0) }, (_, i) => i + 1)
   );
 
   /* --- 3. items --- */
@@ -188,7 +257,7 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
       w(it.revenue),
       ...(c ? [w(it.cost), w(it.profit), pct(it.profit, it.revenue)] : []),
     ]),
-    c ? [4, 5, 6, 7] : [4, 5],
+    c ? [4, 5, 6, 7] : [4, 5]
   );
 
   /* --- 4. categories --- */
@@ -204,7 +273,7 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
       ...(c ? [{ head: "အမြတ်", width: 14, kind: "money" as const }] : []),
     ],
     data.categories.map((x) => [x.name, x.items, x.qty, w(x.revenue), pct(x.revenue, catTotal), ...(c ? [w(x.profit)] : [])]),
-    c ? [1, 2, 3, 5] : [1, 2, 3],
+    c ? [1, 2, 3, 5] : [1, 2, 3]
   );
 
   /* --- 5. money in --- */
@@ -218,7 +287,165 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
       { head: "အကြိမ်", width: 10, kind: "int" },
     ],
     data.payments.map((x) => [methodLabel(x.method), w(x.sale), w(x.repay), w(x.amount), x.n]),
-    [1, 2, 3, 4],
+    [1, 2, 3, 4]
+  );
+
+  const audit = [text("ငွေပေးနည်း"), text("မှတ်သူ"), text("မှတ်ချက်", 42)];
+  if (ops.owner) {
+    table(
+      "ငွေအဝင်အထွက်",
+      [
+        text("နည်းလမ်း"),
+        amount("မူရင်းငွေဝင်"),
+        amount("ပြန်အမ်း"),
+        amount("လဲလှယ် ထပ်ရ"),
+        amount("ဝယ်စဉ်ပေး"),
+        amount("ထပ်ဆပ်"),
+        amount("ဆိုင်အသုံးစရိတ်"),
+        amount("အသားတင်ငွေဝင်"),
+      ],
+      data.payments.map((p) => {
+        const t = ops.methods.get(p.method) ?? emptyTotals();
+        return [methodLabel(p.method), w(p.amount), w(t.refunds), w(t.extra), w(t.paid), w(t.settlements), w(t.expenses), w(netFlow(p.amount, t))];
+      }),
+      [1, 2, 3, 4, 5, 6, 7]
+    );
+    table(
+      "ကုန်ပေးသွင်းသူများ",
+      [
+        text("အမည်"),
+        text("ဖုန်း"),
+        text("လိပ်စာ", 38),
+        amount("အဖွင့်အကြွေး"),
+        amount("အဝယ်ဖိုး"),
+        amount("ဝယ်စဉ်ပေးငွေ"),
+        amount("ထပ်ဆပ်ငွေ"),
+        amount("ပိတ်လက်ကျန်"),
+        { head: "အနီးဆုံး ပေးရန်ရက်", width: 20, kind: "date" },
+        amount("ရက်ကျော်ငွေ"),
+      ],
+      ops.suppliers.map((v) => [
+        v.name,
+        v.phone,
+        v.address,
+        w(v.balance - v.purchased + v.paid + v.settled),
+        w(v.purchased),
+        w(v.paid),
+        w(v.settled),
+        w(v.balance),
+        v.due ? day(v.due) : null,
+        w(v.overdue),
+      ]),
+      [3, 4, 5, 6, 7, 9]
+    );
+    const history = [time("မှတ်တမ်းချိန်"), text("ကုန်ပေးသွင်းသူ"), text("ဘောင်ချာအမှတ်")];
+
+    table(
+      "အဝယ်နှင့် အကြွေးဆပ်",
+      [
+        ...history,
+        text("အမျိုးအစား"),
+        amount("အဝယ်ဖိုး"),
+        amount("ဝယ်စဉ်ပေး"),
+        amount("ထပ်ဆပ်ငွေ"),
+        amount("ဘောင်ချာ ပိတ်လက်ကျန်"),
+        { head: "ပေးရန်ရက်", width: 17, kind: "date" },
+        ...audit,
+      ],
+      ops.purchases.map((e) => {
+        const sale = e.kind === "purchase";
+        return [
+          date(e.createdAt),
+          e.vendor,
+          invoiceNo(e),
+          sale ? "အဝယ်" : "အကြွေးဆပ်",
+          sale ? w(e.amount) : null,
+          sale ? w(e.paid) : null,
+          sale ? null : w(e.paid),
+          sale ? w(e.balance) : null,
+          e.dueOn ? day(e.dueOn) : null,
+          methodLabel(e.method),
+          e.by,
+          e.note,
+        ];
+      }),
+      [4, 5, 6]
+    );
+    table(
+      "အဝယ်ပစ္စည်း",
+      [...history, text("ပစ္စည်း", 38), text("ယူနစ်", 14), { head: "အရေအတွက်", width: 16, kind: "int" }, amount("တစ်ခုဝယ်ဈေး"), amount("စုစုပေါင်း")],
+      ops.purchases.flatMap((e) => e.lines.map((l) => [date(e.createdAt), e.vendor, invoiceNo(e), l.name, l.unit, l.qty, w(l.cost), w(l.qty * l.cost)])),
+      [5, 7]
+    );
+    table(
+      "ဆိုင်အသုံးစရိတ်",
+      [time("ရက်စွဲ"), text("အမျိုးအစား"), amount("အသုံးစရိတ်"), ...audit],
+      ops.expenses.map((e) => [date(e.createdAt), e.category, w(e.amount), methodLabel(e.method), e.by, e.note]),
+      [2]
+    );
+  }
+  if (ops.canRefund) {
+    table(
+      "ပြန်အပ် လဲလှယ်",
+      [
+        time("ရက်စွဲ"),
+        text("ဘောင်ချာ"),
+        text("ပြန်အပ်ပစ္စည်း", 36),
+        text("လဲယူပစ္စည်း", 36),
+        amount("ပြန်အမ်းငွေ"),
+        amount("ထပ်ရငွေ"),
+        ...(c ? [amount("အမြတ်ပြောင်းလဲမှု")] : []),
+        ...audit,
+      ],
+      ops.returns.map((e) => {
+        const items = e.lines.map((l) => l.name + " × " + l.qty + " " + l.unit);
+        return [
+          date(e.createdAt),
+          e.reference,
+          items[0],
+          items[1] ?? "",
+          w(Math.max(0, e.amount)),
+          w(Math.max(0, -e.amount)),
+          ...(c ? [w(e.profitDelta)] : []),
+          methodLabel(e.method),
+          e.by,
+          e.note,
+        ];
+      }),
+      c ? [4, 5, 6] : [4, 5]
+    );
+  }
+  table(
+    "ငွေစာရင်း အဖွင့်အပိတ်",
+    [
+      time("ဖွင့်ချိန်"),
+      text("ဖွင့်သူ"),
+      time("ပိတ်ချိန်"),
+      text("ပိတ်သူ"),
+      amount("အဖွင့်ငွေ"),
+      amount("ရောင်းရငွေ"),
+      amount("အကြွေးရငွေ"),
+      amount("ပြန်အပ် / လဲလှယ် ±"),
+      amount("အဝယ် / ဆပ်ငွေ ±"),
+      amount("အသုံးစရိတ် ±"),
+      amount("ရှိရမည့်ငွေ"),
+      amount("လက်တွေ့ရှိငွေ"),
+      amount("ပို / လို"),
+      text("မှတ်ချက်", 38),
+    ],
+    ops.shifts.map((s) => [
+      date(s.opened),
+      s.by,
+      s.closed ? date(s.closed) : null,
+      s.closer ?? "မပိတ်ရသေး",
+      w(s.opening),
+      ...(["sales", "repay", "refunds", "purchases", "expenses"] as const).map((k) => (s.totals ? w(s.totals[k]) : null)),
+      optional(s.target),
+      optional(s.counted),
+      optional(s.difference),
+      s.note,
+    ]),
+    [12]
   );
 
   /* --- 5b. cashiers --- */
@@ -235,8 +462,16 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
       ...methodHeads,
       { head: "အများဆုံး ရောင်းတာ", width: 44, kind: "text" },
     ],
-    data.staff.map((x) => [x.name, x.orders, w(x.revenue), ...(c ? [w(x.profit)] : []), w(x.due), ...x.methods.map((y) => w(y.amount)), x.top.map((t) => `${t.name} ×${t.qty}`).join("၊ ")]),
-    Array.from({ length: staffBase - 1 + methodHeads.length }, (_, i) => i + 1),
+    data.staff.map((x) => [
+      x.name,
+      x.orders,
+      w(x.revenue),
+      ...(c ? [w(x.profit)] : []),
+      w(x.due),
+      ...x.methods.map((y) => w(y.amount)),
+      x.top.map((t) => `${t.name} ×${t.qty}`).join("၊ "),
+    ]),
+    Array.from({ length: staffBase - 1 + methodHeads.length }, (_, i) => i + 1)
   );
 
   /* --- 6. customers (walk-ins as the last line) --- */
@@ -253,7 +488,7 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
       { head: "နောက်ဆုံး ဝယ်", width: 17, kind: "datetime" },
     ],
     data.customers.map((x, i) => [i + 1, x.name, x.phone ?? "", x.orders, w(x.amount), ...(c ? [w(x.profit)] : []), w(x.due), at(x.last)]),
-    c ? [3, 4, 5, 6] : [3, 4, 5],
+    c ? [3, 4, 5, 6] : [3, 4, 5]
   );
   if (data.walkIn.orders) {
     const r = cust.getRow(cust.rowCount + 2);
@@ -278,10 +513,24 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
         { head: "လျှော့စျေး", width: 13, kind: "money" },
         { head: "ဒီကာလ အကြွေး ပေး", width: 16, kind: "money" },
         { head: "ကျန်အကြွေး (ယနေ့)", width: 17, kind: "money" },
+        amount("အသားတင်ရောင်းရငွေ"),
+        ...(c ? [amount("ဆိုင်အသုံးစရိတ်"), amount("အသားတင်အမြတ်")] : []),
         ...(meta.branches[0]?.methods ?? []).map((x) => ({ head: `ငွေဝင် ${methodLabel(x.method)}`, width: 15, kind: "money" as const })),
       ],
-      meta.branches.map((b) => [b.name, b.main ? "ပင်မ" : "ဆိုင်ခွဲ", b.orders, w(b.revenue), ...(c ? [w(b.profit)] : []), w(b.discount), w(b.due), w(b.owing), ...b.methods.map((x) => w(x.amount))]),
-      Array.from({ length: (c ? 6 : 5) + (meta.branches[0]?.methods.length ?? 0) }, (_, i) => i + 2),
+      meta.branches.map((b) => [
+        b.name,
+        b.main ? "ပင်မ" : "ဆိုင်ခွဲ",
+        b.orders,
+        w(b.revenue),
+        ...(c ? [w(b.profit)] : []),
+        w(b.discount),
+        w(b.due),
+        w(b.owing),
+        w(afterReturns(b.revenue, branchTotals.get(b.id) ?? emptyTotals())),
+        ...(c ? [w(branchTotals.get(b.id)?.expenses ?? 0), w(b.profit + (branchTotals.get(b.id)?.profit ?? 0))] : []),
+        ...b.methods.map((x) => w(x.amount)),
+      ]),
+      Array.from({ length: (c ? 9 : 6) + (meta.branches[0]?.methods.length ?? 0) }, (_, i) => i + 2)
     );
   }
 

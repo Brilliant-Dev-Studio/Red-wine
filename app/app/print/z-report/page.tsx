@@ -46,7 +46,7 @@ async function ZBody({ searchParams }: { searchParams: PageProps<"/app/print/z-r
   const day = isYmd(asked) && asked <= today ? asked : today;
   const info = receiptInfo(shop);
   const paper: ZPaper = isZPaper(one("paper")) ? (one("paper") as ZPaper) : info.paper === "58" || info.paper === "80" ? info.paper : "a4";
-  const z = await getZReport(shop, day, { showCost: has(actor, "viewCost") });
+  const z = await getZReport(shop, day, { showCost: has(actor, "viewCost"), access: { owner: actor.kind === "owner", actorId: actor.id, refund: has(actor, "refund") } });
 
   const css = PAPER_CSS[paper];
   const thermal = paper !== "a4";

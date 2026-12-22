@@ -14,6 +14,8 @@ export async function GET(req: Request) {
   const [raw, branches] = await Promise.all([getReports(shop.id, range), actor.kind === "owner" ? getShopsSummary(shops, range) : []]);
 
   const body = await reportsWorkbook(showCost ? raw : hideCost(raw), shopMoney(shop), {
+    shopId: shop.id,
+    access: { owner: actor.kind === "owner", actorId: actor.id, refund: actor.perms.refund },
     shop: shop.name,
     period: range.preset === "custom" ? "ရက်ရွေး" : presetLabel[range.preset],
     from: range.from,
