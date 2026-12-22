@@ -14,15 +14,15 @@ export function BranchCompare({ rows, m, current, period }: { rows: ShopTotals[]
   const top = Math.max(1, ...rows.map((r) => r.revenue));
   const sum = (f: (r: ShopTotals) => number) => rows.reduce((t, r) => t + f(r), 0);
   const total = sum((r) => r.revenue);
-  const label = `ဆိုင် ${rows.length} ဆိုင် ရောင်းရငွေ: ${rows.map((r) => `${r.name} ${m.amt(r.revenue)}`).join("၊ ")}`;
+  const label = `ဆိုင် ${rows.length} ဆိုင် အသားတင်ရောင်းရငွေ: ${rows.map((r) => `${r.name} ${m.amt(r.revenue)}`).join("၊ ")}`;
   const methods = rows[0]?.methods.map((x) => x.method) ?? [];
 
   return (
     <Card title="ဆိုင်ခွဲ အားလုံး" icon="store" hint={`${period} · စုစုပေါင်း ${m.amt(total)}`}>
       {/* totals across every shop */}
       <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Total k="ရောင်းရငွေ" v={m.fmt(total)} />
-        <Total k="အမြတ်" v={m.fmt(sum((r) => r.profit))} />
+        <Total k="အသားတင်ရောင်းရငွေ" v={m.fmt(total)} />
+        <Total k="အသားတင်အမြတ်" v={m.fmt(sum((r) => r.profit))} />
         <Total k="ဒီကာလ အကြွေး ပေး" v={m.fmt(sum((r) => r.due))} />
         <Total k="ကျန်နေတဲ့ အကြွေး (ယနေ့)" v={m.fmt(sum((r) => r.owing))} tone="text-violet-700" />
       </dl>
@@ -46,7 +46,7 @@ export function BranchCompare({ rows, m, current, period }: { rows: ShopTotals[]
               </div>
               <div className="mt-1.5 flex items-center gap-3">
                 <div className="h-4 min-w-0 flex-1 rounded-full" style={{ background: CHART_INK.grid }}>
-                  <div className="h-4 rounded-full" style={{ width: `${(r.revenue / top) * 100}%`, minWidth: r.revenue ? 6 : 0, background: SERIES_SINGLE }} />
+                  <div className="h-4 rounded-full" style={{ width: `${(Math.max(0, r.revenue) / top) * 100}%`, minWidth: r.revenue > 0 ? 6 : 0, background: SERIES_SINGLE }} />
                 </div>
                 <span className="num w-[7.5rem] shrink-0 text-right text-[14px] font-bold sm:w-[9.5rem]" style={{ color: CHART_INK.primary }}>
                   {m.fmt(r.revenue)} <span className="text-[12px] font-semibold" style={{ color: CHART_INK.secondary }}>{m.unit}</span>
@@ -54,7 +54,7 @@ export function BranchCompare({ rows, m, current, period }: { rows: ShopTotals[]
               </div>
 
               <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <Small k="အမြတ်" v={m.fmt(r.profit)} sub={r.revenue ? `Margin ${Math.round((r.profit / r.revenue) * 100)}%` : undefined} />
+                <Small k="အသားတင်အမြတ်" v={m.fmt(r.profit)} sub={r.revenue > 0 ? `Margin ${Math.round((r.profit / r.revenue) * 100)}%` : undefined} />
                 <Small k="လျှော့စျေး" v={m.fmt(r.discount)} />
                 <Small k="ဒီကာလ အကြွေး ပေး" v={m.fmt(r.due)} />
                 <Small k="ကျန်နေတဲ့ အကြွေး" v={m.fmt(r.owing)} sub={r.owingCustomers ? `ဖောက်သည် ${r.owingCustomers} ယောက်` : "မရှိ"} tone={r.owing ? "text-violet-700" : undefined} />
@@ -88,8 +88,8 @@ export function BranchCompare({ rows, m, current, period }: { rows: ShopTotals[]
               <tr className="text-left text-ink-dim">
                 <th className="px-3 py-2 font-semibold">ဆိုင်</th>
                 <th className="px-3 py-2 text-right font-semibold">အော်ဒါ</th>
-                <th className="px-3 py-2 text-right font-semibold">ရောင်းရငွေ</th>
-                <th className="px-3 py-2 text-right font-semibold">အမြတ်</th>
+                <th className="px-3 py-2 text-right font-semibold">အသားတင်ရောင်းရငွေ</th>
+                <th className="px-3 py-2 text-right font-semibold">အသားတင်အမြတ်</th>
                 <th className="px-3 py-2 text-right font-semibold">ကျန်အကြွေး</th>
                 {methods.map((x) => (
                   <th key={x} className="whitespace-nowrap px-3 py-2 text-right font-semibold">

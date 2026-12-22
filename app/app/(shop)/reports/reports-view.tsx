@@ -10,7 +10,8 @@ import { Pagination } from "@/app/_components/ui/pagination";
 import { usePaged } from "@/app/_components/ui/use-paged";
 import { addDays, fmtYmd, todayYmd } from "@/lib/date-range";
 import type { PaymentMethod } from "@/lib/db/schema";
-import type { DayRow, Reports } from "@/lib/reports-data";
+import type { WebReports as Reports } from "@/lib/web-reports";
+type DayRow = Reports["days"][number];
 import { MoneyTrend, PaymentDonut } from "../dashboard-charts";
 import { CategoryBars } from "./reports-charts";
 import { CHART_INK, SERIES_SINGLE } from "@/lib/chart-colors";
@@ -27,7 +28,7 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-export function ReportsView({ data, period, fileTag, showCost = true }: { data: Reports; period: string; fileTag: string; showCost?: boolean }) {
+export function ReportsView({ data, period, fileTag, showCost = true, operations }: { operations: React.ReactNode; data: Reports; period: string; fileTag: string; showCost?: boolean }) {
   const [tab, setTab] = useState<Tab>("summary");
   return (
     <div id="reports-top" className="scroll-mt-24 space-y-4 sm:space-y-5">
@@ -47,7 +48,11 @@ export function ReportsView({ data, period, fileTag, showCost = true }: { data: 
         ))}
       </div>
 
-      {tab === "summary" ? <Summary data={data} period={period} fileTag={fileTag} showCost={showCost} /> : null}
+      {tab === "summary" ? <Summary operations={operations} data={data} period={period} fileTag={fileTag} showCost={showCost} /> : null}
+      {tab === "money" && <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{operations}</div>}
+      {tab !== "summary" && tab !== "money" && (
+        <p className="rounded-2xl bg-white p-4 text-sm leading-loose text-ink-dim">မူရင်းအရောင်းဘောင်ချာအလိုက် ပြထားပါတယ်။ {showCost && "ပြန်အပ်၊ လဲလှယ်မှုနဲ့ ဆိုင်အသုံးစရိတ် နုတ်ပြီး ဆိုင်ရဲ့အသားတင်အမြတ်ကို အကျဉ်းချုပ်မှာ ကြည့်နိုင်ပါတယ်။"}</p>
+      )}
       {tab === "items" ? <Items data={data} period={period} fileTag={fileTag} showCost={showCost} /> : null}
       {tab === "money" ? <Money data={data} period={period} fileTag={fileTag} showCost={showCost} /> : null}
       {tab === "staff" ? <Staff data={data} period={period} fileTag={fileTag} showCost={showCost} /> : null}
@@ -64,7 +69,7 @@ const without = <T,>(on: boolean, list: T[], idx: number[]) => (on ? list : list
 
 /* ---------- summary ---------- */
 
-function Summary({ data, period, fileTag, showCost }: P) {
+function Summary({ data, period, fileTag, showCost, operations }: P & { operations: React.ReactNode }) {
   const m = useMoney();
   /** CSV money columns in whole currency units. */
   const w = (minor: number) => minor / m.scale;
@@ -82,13 +87,15 @@ function Summary({ data, period, fileTag, showCost }: P) {
           <Line k="ပစ္စည်း တန်ဖိုး" v={s.gross} />
           {s.discount ? <Line k="လျှော့စျေး" v={-s.discount} /> : null}
           {s.extras ? <Line k="အပို ကြေး (ပို့ခ စသည်)" v={s.extras} /> : null}
-          <Line k="ရောင်းရငွေ" v={s.revenue} strong />
-          {showCost ? (
-            <>
-              <Line k="ဝယ်ရင်း" v={-s.cost} />
-              <Line k="အမြတ်" v={s.profit} strong total note={`Margin ${pct(s.profit, s.revenue)}%`} />
-            </>
-          ) : null}
+          <Line k="ပြန်အမ်းငွေ" v={-s.refunds} />
+          <Line k="လဲလှယ်ရငွေ" v={s.extra} />
+          <Line k="အသားတင်ရောင်းရငွေ" v={s.revenue} strong />
+          {showCost && <>
+            <Line k="ပြန်လဲပြီး ဝယ်ရင်း" v={s.grossProfit - s.revenue} />
+            <Line k="အကြမ်းအမြတ်" v={s.grossProfit} strong />
+            <Line k="ဆိုင်အသုံးစရိတ်" v={-s.expenses} />
+            <Line k="အသားတင်အမြတ်" v={s.profit} strong total note={s.margin === null ? undefined : `Net Margin ${s.margin}%`} />
+          </>}
           <div className="mt-4 space-y-0 rounded-2xl bg-[#faf8f9] px-3 py-1">
             <Line k="ငွေ ရပြီး" v={s.revenue - s.due} small />
             <Line k="အကြွေး ပေးထား" v={s.due} small />
@@ -97,16 +104,17 @@ function Summary({ data, period, fileTag, showCost }: P) {
         </dl>
       </Card>
 
+      {operations}
       <Card
-        title="နေ့စဉ် စာရင်း"
+        title="နေ့စဉ် အသားတင်စာရင်း"
         icon="clipboard"
         hint={period}
         className="md:col-span-2 xl:col-span-3"
         action={
           <CsvButton
             name={`daily-${fileTag}`}
-            head={without(showCost, ["ရက်", "အော်ဒါ", "ရောင်းရငွေ", "လျှော့စျေး", "အပိုကုန်ကျစရိတ်", "ဝယ်ရင်း", "အမြတ်", "အကြွေး"], [5, 6])}
-            rows={days.map((d) => without(showCost, [d.day, d.orders, w(d.revenue), w(d.discount), w(d.extras), w(d.cost), w(d.profit), w(d.due)], [5, 6]))}
+            head={without(showCost, ["ရက်", "အော်ဒါ", "အသားတင်ရောင်းရငွေ", "လျှော့စျေး", "ဘေလ်အပိုကြေး", "ပြန်လဲပြီး ဝယ်ရင်း", "အသားတင်အမြတ်", "အကြွေး", "ပြန်အမ်းငွေ", "လဲလှယ်ရငွေ", "ဆိုင်အသုံးစရိတ်", "အကြမ်းအမြတ်"], [5, 6, 10, 11])}
+            rows={days.map((d) => without(showCost, [d.day, d.orders, w(d.revenue), w(d.discount), w(d.extras), w(d.revenue - d.grossProfit), w(d.profit), w(d.due), w(d.refunds), w(d.extra), w(d.expenses), w(d.grossProfit)], [5, 6, 10, 11]))}
           />
         }
       >
@@ -122,7 +130,7 @@ function Summary({ data, period, fileTag, showCost }: P) {
 function Line({ k, v, strong, total, small, note }: { k: string; v: number; strong?: boolean; total?: boolean; small?: boolean; note?: string }) {
   const m = useMoney();
   return (
-    <div className={`flex items-baseline justify-between gap-3 ${small ? "py-2 text-[13px]" : "py-2.5"} ${strong ? "border-t border-black/[.08]" : ""} ${total ? "border-b-[3px] border-double" : ""}`}>
+    <div className={`flex flex-wrap items-baseline justify-between gap-3 ${small ? "py-2 text-[13px]" : "py-2.5"} ${strong ? "border-t border-black/[.08]" : ""} ${total ? "border-b-[3px] border-double" : ""}`}>
       <dt className={`leading-[1.6] ${strong ? "font-semibold" : "text-ink-dim"}`}>
         {k}
         {note ? <span className="num ml-2 whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-[11.5px] font-semibold text-emerald-700">{note}</span> : null}
@@ -554,7 +562,7 @@ function DailyTable({ days, all, total, showCost }: { days: DayRow[]; all: DayRo
     ) : (
       <span className="text-emerald-800">
         <span className="block text-[11.5px] font-semibold leading-[1.5]">
-          အမြတ် <span className="num font-normal text-ink-dim">({pct(v, of)}%)</span>
+          အမြတ် <span className="num font-normal text-ink-dim">{of > 0 ? `(${pct(v, of)}%)` : ""}</span>
         </span>
         <span className="num block text-[16px] font-bold leading-tight">
           {m.fmt(v)}
@@ -597,9 +605,8 @@ function DailyTable({ days, all, total, showCost }: { days: DayRow[]; all: DayRo
           </svg>
         </summary>
         <ul className="grid gap-x-6 gap-y-1.5 px-3.5 pb-3 text-[12.5px] leading-[1.6] text-ink-dim sm:grid-cols-2">
-          <li><b className="text-ink">ရောင်းရငွေ</b> — ဖောက်သည်တွေဆီက ရရမယ့် ငွေ (လျှော့ဈေး နုတ်ပြီး၊ အပိုကုန်ကျစရိတ် ပေါင်းပြီး)။ အရှည်ဘား = အဲ့နေ့ ဘယ်လောက် ရောင်းရလဲ။</li>
-          {showCost ? <li><b className="text-ink">ဝယ်ရင်း</b> — ရောင်းလိုက်တဲ့ ပစ္စည်းတွေ ဆိုင်က ဝယ်ထားတုန်းက ကုန်ကျငွေ။</li> : null}
-          {showCost ? <li><b className="text-emerald-800">အမြတ်</b> — ရောင်းရငွေ − ဝယ်ရင်း။ (%) က ရောင်းရငွေ ၁၀၀ {m.unit}မှာ ဘယ်လောက် မြတ်လဲ။ <b className="text-red-700">အရှုံး</b> ဆိုရင် ဝယ်ရင်းထက် လျှော့ရောင်းမိတာ။</li> : null}
+          <li>အသားတင်ရောင်းရငွေမှာ ပြန်အမ်းငွေ နုတ်ပြီး လဲလှယ်ရငွေ ထည့်ထားပါတယ်။</li>
+          {showCost && <li>အသားတင်အမြတ်မှာ ပြန်လဲပြီး ပစ္စည်းဝယ်ရင်းနဲ့ ဆိုင်အသုံးစရိတ်ကို နုတ်ထားပါတယ်။</li>}
           <li><b className="text-violet-700">အကြွေး</b> — အဲ့နေ့ ရောင်းခဲ့ပြီး မရသေးတဲ့ ငွေ။</li>
           <li><b className="text-ink">ရက်ကို နှိပ်ရင်</b> — အဲ့နေ့ အော်ဒါတွေ အကုန် ကြည့်လို့ရတယ်။</li>
         </ul>
@@ -608,7 +615,7 @@ function DailyTable({ days, all, total, showCost }: { days: DayRow[]; all: DayRo
       <ul className="space-y-2">
         {days.map((d) => {
           const isBest = !!best && d.day === best.day && d.orders > 0;
-          if (!d.orders)
+          if (!d.orders && !d.refunds && !d.extra && !d.expenses && !d.profit)
             return (
               <li key={d.day} className="flex min-h-11 items-center gap-2 rounded-2xl px-3.5 py-2 text-[13px] text-ink-dim/80 border border-dashed border-black/10">
                 <span className="num font-semibold">{fmtYmd(d.day, true)}</span>
@@ -619,8 +626,10 @@ function DailyTable({ days, all, total, showCost }: { days: DayRow[]; all: DayRo
             );
           const extra: [string, number, string][] = [
             ["လျှော့ဈေး", d.discount, "text-ink-dim"],
-            ["အပိုကုန်ကျစရိတ်", d.extras, "text-ink-dim"],
-            ...(showCost ? ([["ဝယ်ရင်း", d.cost, "text-ink-dim"]] as [string, number, string][]) : []),
+            ["ပြန်အမ်းငွေ", d.refunds, "text-ink-dim"],
+            ["လဲလှယ်ရငွေ", d.extra, "text-ink-dim"],
+            ["ဘေလ်အပိုကြေး", d.extras, "text-ink-dim"],
+            ...(showCost ? ([["ပြန်လဲပြီး ဝယ်ရင်း", d.revenue - d.grossProfit, "text-ink-dim"], ["ဆိုင်အသုံးစရိတ်", d.expenses, "text-ink-dim"]] as [string, number, string][]) : []),
           ];
           return (
             <li key={d.day}>
@@ -658,7 +667,7 @@ function DailyTable({ days, all, total, showCost }: { days: DayRow[]; all: DayRo
                     </span>
                   </span>
                   <span className="mt-1 block h-2 overflow-hidden rounded-full bg-[#f4f1f2]" aria-hidden>
-                    <span className={`block h-full rounded-full ${isBest ? "bg-pink-600" : "bg-pink-400"}`} style={{ width: `${Math.max(3, (d.revenue / max) * 100)}%` }} />
+                    <span className={`block h-full rounded-full ${isBest ? "bg-pink-600" : "bg-pink-400"}`} style={{ width: `${d.revenue > 0 ? Math.max(3, (d.revenue / max) * 100) : 0}%` }} />
                   </span>
                   {extra.some(([, v]) => v) ? (
                     <span className="mt-1.5 flex flex-wrap gap-1.5">

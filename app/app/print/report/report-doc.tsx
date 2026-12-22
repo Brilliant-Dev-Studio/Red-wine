@@ -2,7 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { methodLabel } from "@/app/_components/payment-method";
 import { money } from "@/lib/currency";
 import { fmtYmd } from "@/lib/date-range";
-import type { Reports, ShopTotals } from "@/lib/reports-data";
+import type { WebReports as Reports } from "@/lib/web-reports";
+import type { ShopTotals } from "@/lib/reports-data";
 import type { ReceiptInfo } from "@/lib/shop-settings";
 
 /*
@@ -20,7 +21,7 @@ const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 const ITEM_ROWS = 40;
 const CUSTOMER_ROWS = 20;
 
-export type ReportMeta = { info: ReceiptInfo; period: string; from: string; to: string; printedAt: string; printedBy: string; showCost: boolean; branches?: ShopTotals[] };
+export type ReportMeta = { info: ReceiptInfo; period: string; from: string; to: string; printedAt: string; printedBy: string; showCost: boolean; branches?: ShopTotals[]; operations?: { purchases: number; paid: number; balance: number; difference: number; incoming: number; outgoing: number; net: number } };
 
 const cell = "border border-[#8a8a8a] px-[2mm] py-[.8mm]";
 const th = `${cell} bg-[#e4e4e7] font-bold`;
@@ -39,8 +40,8 @@ export function ReportDocument({ data, meta }: { data: Reports; meta: ReportMeta
     return `${d >= 0 ? "▲" : "▼"} ${Math.abs(d)}%`;
   };
   const kpis: [string, string, string | null][] = [
-    ["ရောင်းရငွေ", m.fmt(s.revenue), delta(s.revenue, p.revenue)],
-    c ? ["အမြတ်", m.fmt(s.profit), `Margin ${pct(s.profit, s.revenue)}%`] : ["ငွေ ရပြီး", m.fmt(s.revenue - s.due), null],
+    ["အသားတင်ရောင်းရငွေ", m.fmt(s.revenue), delta(s.revenue, p.revenue)],
+    c ? ["အသားတင်အမြတ်", m.fmt(s.profit), s.margin === null ? null : `Net Margin ${s.margin}%`] : ["ငွေ ရပြီး", m.fmt(s.revenue - s.due), null],
     ["အော်ဒါ", fmtN(s.orders), delta(s.orders, p.orders)],
     ["အကြွေး ပေးထား", m.fmt(s.due), null],
   ];
@@ -89,13 +90,15 @@ export function ReportDocument({ data, meta }: { data: Reports; meta: ReportMeta
           <Kv k="ပစ္စည်း တန်ဖိုး" v={m.fmt(s.gross)} />
           <Kv k="လျှော့စျေး" v={s.discount ? `-${m.fmt(s.discount)}` : m.fmt(0)} />
           <Kv k="အပို ကြေး (ပို့ခ စသည်)" v={`+${m.fmt(s.extras)}`} />
-          <Kv k="ရောင်းရငွေ" v={m.fmt(s.revenue)} total />
-          {c ? (
-            <>
-              <Kv k="ဝယ်ရင်း" v={`-${m.fmt(s.cost)}`} />
-              <Kv k={`အမြတ် (Margin ${pct(s.profit, s.revenue)}%)`} v={m.fmt(s.profit)} total />
-            </>
-          ) : null}
+          <Kv k="ပြန်အမ်းငွေ" v={m.fmt(-s.refunds)} />
+          <Kv k="လဲလှယ်ရငွေ" v={m.fmt(s.extra)} />
+          <Kv k="အသားတင်ရောင်းရငွေ" v={m.fmt(s.revenue)} total />
+          {c && <>
+            <Kv k="ပြန်လဲပြီး ဝယ်ရင်း" v={m.fmt(s.grossProfit - s.revenue)} />
+            <Kv k="အကြမ်းအမြတ်" v={m.fmt(s.grossProfit)} total />
+            <Kv k="ဆိုင်အသုံးစရိတ်" v={m.fmt(-s.expenses)} />
+            <Kv k="အသားတင်အမြတ်" v={m.fmt(s.profit)} total />
+          </>}
           <Kv k="ငွေ ရပြီး" v={m.fmt(s.revenue - s.due)} />
           <Kv k="အကြွေး ပေးထား" v={m.fmt(s.due)} />
           {s.tip ? <Kv k="Tip (ဝန်ထမ်းအတွက်)" v={m.fmt(s.tip)} /> : null}
@@ -105,13 +108,22 @@ export function ReportDocument({ data, meta }: { data: Reports; meta: ReportMeta
           {data.payments.map((x) => (
             <Kv key={x.method} k={`${methodLabel(x.method)}${x.repay ? ` (ပြန်ဆပ် ${m.fmt(x.repay)})` : ""}`} v={m.fmt(x.amount)} />
           ))}
-          <Kv k="ငွေဝင် စုစုပေါင်း" v={m.fmt(takings)} total />
+          <Kv k="အရောင်းနှင့် အကြွေးရငွေ" v={m.fmt(takings)} total />
+          {meta.operations && <>
+            <Kv k="ကုန်ဝယ်ယူမှု" v={m.fmt(meta.operations.purchases)} />
+            <Kv k="Supplier ပေးချေငွေ" v={m.fmt(meta.operations.paid)} />
+            <Kv k="Supplier ပေးရန်ကျန်" v={m.fmt(meta.operations.balance)} />
+            <Kv k="Shift ငွေပို / လို" v={m.fmt(meta.operations.difference)} />
+            <Kv k="ငွေဝင်" v={m.fmt(meta.operations.incoming)} />
+            <Kv k="ငွေထွက်" v={m.fmt(meta.operations.outgoing)} />
+            <Kv k="အသားတင်ငွေစီးဆင်းမှု" v={m.fmt(meta.operations.net)} total />
+          </>}
         </Table>
       </div>
 
       {/* owner with branches: every shop side by side */}
       {meta.branches?.length ? (
-        <Section title={`ဆိုင်ခွဲ အားလုံး (${fmtN(meta.branches.length)} ဆိုင်)`}>
+        <Section title={`ဆိုင်ခွဲ အသားတင်စာရင်း (${fmtN(meta.branches.length)} ဆိုင်)`}>
           <Grid
             head={["ဆိုင်", "", "အော်ဒါ", "ရောင်းရငွေ", ...(c ? ["အမြတ်"] : []), "အကြွေး ပေး", "ကျန်အကြွေး"]}
             left={[0, 1]}
@@ -131,24 +143,24 @@ export function ReportDocument({ data, meta }: { data: Reports; meta: ReportMeta
       ) : null}
 
       {/* daily ledger */}
-      <Section title={`နေ့စဉ် စာရင်း (ရောင်းခဲ့တဲ့ ${fmtN(activeDays.length)} ရက် / ${fmtN(data.days.length)} ရက်)`}>
+      <Section title={`နေ့စဉ် အသားတင်စာရင်း (ရောင်းခဲ့တဲ့ ${fmtN(activeDays.length)} ရက် / ${fmtN(data.days.length)} ရက်)`}>
         <Grid
-          head={["ရက်", "အော်ဒါ", "ရောင်းရငွေ", "လျှော့စျေး", "အပိုကုန်ကျစရိတ်", ...(c ? ["ဝယ်ရင်း", "အမြတ်"] : []), "အကြွေး"]}
+          head={["ရက်", "အော်ဒါ", "ရောင်းရငွေ", "လျှော့စျေး", "အပိုကုန်ကျစရိတ်", ...(c ? ["အသုံးစရိတ်", "အမြတ်"] : []), "အကြွေး"]}
           rows={data.days.map((d) => [
             fmtYmd(d.day, true),
             fmtN(d.orders),
             m.fmt(d.revenue),
             m.fmt(d.discount),
             m.fmt(d.extras),
-            ...(c ? [m.fmt(d.cost), m.fmt(d.profit)] : []),
+            ...(c ? [m.fmt(d.expenses), m.fmt(d.profit)] : []),
             m.fmt(d.due),
           ])}
-          dim={data.days.map((d) => !d.orders)}
-          foot={["စုစုပေါင်း", fmtN(s.orders), m.fmt(s.revenue), m.fmt(s.discount), m.fmt(s.extras), ...(c ? [m.fmt(s.cost), m.fmt(s.profit)] : []), m.fmt(s.due)]}
+          dim={data.days.map((d) => !d.orders && !d.refunds && !d.extra && !d.expenses && !d.profit)}
+          foot={["စုစုပေါင်း", fmtN(s.orders), m.fmt(s.revenue), m.fmt(s.discount), m.fmt(s.extras), ...(c ? [m.fmt(s.expenses), m.fmt(s.profit)] : []), m.fmt(s.due)]}
         />
       </Section>
 
-      {/* items */}
+      <p className="mt-[4mm]">အောက်ပါ အမျိုးအစား၊ ပစ္စည်းနှင့် ဖောက်သည်စာရင်းများသည် မူရင်းဘောင်ချာအလိုက် ဖြစ်သည်။</p>
       <Section title={`ပစ္စည်း အလိုက် (${fmtN(data.items.length)} မျိုး)`}>
         {data.items.length ? (
           <Grid

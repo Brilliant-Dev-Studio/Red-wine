@@ -78,7 +78,7 @@ export async function getReports(shopId: string, range: DateRange) {
       .where(inRange)
       .groupBy(saleItem.itemId, sql`coalesce(${catalogItem.name}, ${saleItem.name})`, catalogItem.kind, category.name),
     db
-      .select({ method: payment.method, kind: payment.kind, amount: sql<number>`sum(${payment.amount})::int`, n: sql<number>`count(*)::int` })
+      .select({ method: payment.method, kind: payment.kind, fx: sql<number>`coalesce(sum(${payment.amount} + coalesce(${payment.fxChange},0)) filter(where ${payment.fxCurrency} is not null),0)`.mapWith(Number), amount: sql<number>`sum(${payment.amount})::int`, n: sql<number>`count(*)::int` })
       .from(payment)
       .where(and(eq(payment.shopId, shopId), gte(payment.createdAt, start), lt(payment.createdAt, end)))
       .groupBy(payment.method, payment.kind),
@@ -188,6 +188,7 @@ export async function getReports(shopId: string, range: DateRange) {
     .sort((a, b) => b.amount - a.amount);
 
   return {
+    drawerReceipts: (payments.find(p => p.method === "cash")?.amount ?? 0) - pays.reduce((sum, p) => sum + p.fx, 0),
     summary,
     previous,
     days,

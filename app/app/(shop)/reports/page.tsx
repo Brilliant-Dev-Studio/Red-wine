@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { adjustments } from "@/lib/operations-store";
+import { webReports } from "@/lib/web-reports";
+import { FinanceCards, ShiftCard } from "../finance-cards";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DateRangePicker } from "@/app/_components/date-range-picker";
 import { Icon3D, type Icon3DName } from "@/app/_components/ui/icon-3d";
 import { Skeleton } from "@/app/_components/ui/skeleton";
 import { fmtYmd, parseRange, presetLabel } from "@/lib/date-range";
-import { getReports, getShopsSummary, hideCost } from "@/lib/reports-data";
 import { has, requireShop } from "@/lib/session";
 import { change } from "@/lib/shop-dashboard-data";
 import { shopMoney } from "@/lib/shop-settings";
@@ -30,9 +30,11 @@ async function ReportsBody({ searchParams }: { searchParams: PageProps<"/app/rep
   const showCost = has(actor, "viewCost");
   const sp = await searchParams;
   const range = parseRange(sp.range || sp.from ? sp : { range: "month" });
-  const [raw, adj, family] = await Promise.all([getReports(shop.id, range), showCost ? adjustments(shop.id,range) : null, actor.kind === "owner" ? getShopsSummary(shops, range) : []]);
-  // Without "viewCost" no cost or profit figure leaves the server.
-  const data = showCost ? raw : hideCost(raw);
+  const { data, ops, finance, family, stock, credit } = await webReports(shop.id, shops, range, {
+    owner: actor.kind === "owner", actorId: actor.id, refund: has(actor, "refund"),
+  }, showCost);
+  const closed = ops.shifts.filter(s => s.closed);
+  const difference = closed.reduce((sum, s) => sum + (s.difference ?? 0), 0);
   const query = range.preset === "custom" ? `from=${range.from}&to=${range.to}` : `range=${range.preset}`;
   const period = range.preset === "custom" ? `${fmtYmd(range.from)} – ${fmtYmd(range.to)}` : presetLabel[range.preset];
   const s = data.summary;
@@ -52,7 +54,7 @@ async function ReportsBody({ searchParams }: { searchParams: PageProps<"/app/rep
         </div>
         <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
           <Link
-            href="/app/print/z-report"
+            href={`/app/print/z-report?date=${range.to}`}
             className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-white px-4 text-[14px] font-semibold text-pink-700 ring-1 ring-black/10 hover:bg-pink-50"
           >
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -65,24 +67,17 @@ async function ReportsBody({ searchParams }: { searchParams: PageProps<"/app/rep
         </div>
       </div>
 
-      {adj && <section className="rounded-3xl bg-white p-5 ring-1 ring-black/5">
-        <h2 className="mb-3 font-bold">ပြန်အပ်၊ လဲလှယ်မှုနှင့် ဆိုင်အသုံးစရိတ် နုတ်ပြီး</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[["ရောင်းရငွေ", s.revenue-adj.refunds],["အသားတင် ပြန်အမ်းငွေ",adj.refunds],["ဆိုင်အသုံးစရိတ်",adj.expenses],["အသားတင်အမြတ်",s.profit+adj.profit]].map(([label,value])=><div key={label} className="rounded-2xl bg-pink-50 p-3"><p className="text-sm">{label}</p><strong className="num text-lg">{m.amt(Number(value))}</strong></div>)}
-        </div>
-        <p className="mt-3 text-sm text-ink-dim">အောက်တွင် မူရင်းအရောင်းစာရင်းကို ပြထားသည်။ နေ့ချုပ်နှင့် Excel တွင် အသားတင်ပမာဏပါ ကြည့်နိုင်သည်။</p>
-      </section>}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Tile icon="money-bag" tint="bg-pink-50" label="ရောင်းရငွေ" value={m.fmt(s.revenue)} unit={m.unit} delta={change(s.revenue, p.revenue)} />
+        <Tile icon="money-bag" tint="bg-pink-50" label="အသားတင်ရောင်းရငွေ" value={m.fmt(s.revenue)} unit={m.unit} delta={change(s.revenue, p.revenue)} />
         {showCost ? (
           <Tile
             icon="chart-up"
             tint="bg-emerald-50"
-            label="အကြမ်းအမြတ်"
+            label="အသားတင်အမြတ်"
             value={m.fmt(s.profit)}
             unit={m.unit}
             delta={change(s.profit, p.profit)}
-            sub={`Margin ${s.revenue ? Math.round((s.profit / s.revenue) * 100) : 0}%`}
+            sub={s.margin === null ? "Net Margin —" : `Net Margin ${s.margin}%`}
           />
         ) : (
           <Tile icon="check" tint="bg-emerald-50" label="ငွေ ရပြီး" value={m.fmt(s.revenue - s.due)} unit={m.unit} sub="အကြွေး မပါ" />
@@ -97,19 +92,32 @@ async function ReportsBody({ searchParams }: { searchParams: PageProps<"/app/rep
           sub={`ပျမ်းမျှ ${m.amt(s.orders ? Math.round(s.revenue / s.orders) : 0)}`}
         />
         <Tile icon="memo" tint="bg-violet-50" label="အကြွေး ပေးထား" value={m.fmt(s.due)} unit={m.unit} sub={s.discount ? `လျှော့စျေး ${m.amt(s.discount)}` : undefined} />
+        <Tile icon="clipboard" tint="bg-rose-50" label="ပြန်အမ်းငွေ" value={m.fmt(s.refunds)} unit={m.unit} sub={`လဲလှယ်ရငွေ ${m.amt(s.extra)}`} />
+        {showCost && <Tile icon="receipt" tint="bg-amber-50" label="ဆိုင်အသုံးစရိတ်" value={m.fmt(s.expenses)} unit={m.unit} sub={`အကြမ်းအမြတ် ${m.amt(s.grossProfit)}`} />}
+        <Tile icon="people" tint="bg-sky-50" label="လက်ရှိ ရရန်ကျန် အကြွေး" value={m.fmt(credit)} unit={m.unit} />
+        <Tile icon="package" tint="bg-amber-50" label={showCost ? "လက်ရှိ Stock တန်ဖိုး" : "လက်ရှိ Stock"} value={showCost ? m.fmt(stock.value) : String(stock.units)} unit={showCost ? m.unit : "ခု"} />
+        {ops.owner && <>
+          <Tile icon="truck" tint="bg-sky-50" label="ကုန်ဝယ်ယူမှု" value={m.fmt(ops.total.purchases)} unit={m.unit} sub={`ဝယ်စဉ်ပေးငွေ ${m.amt(ops.total.paid)}`} />
+          <Tile icon="store" tint="bg-violet-50" label={`Supplier ပေးရန်ကျန် · ${fmtYmd(range.to)}`} value={m.fmt(ops.suppliers.reduce((sum,v) => sum + v.balance, 0))} unit={m.unit} sub={`အကြွေးဆပ်ငွေ ${m.amt(ops.total.settlements)}`} />
+          <Tile icon="money-bag" tint="bg-pink-50" label="အသားတင်ငွေစီးဆင်းမှု" value={m.fmt(finance.flow.net)} unit={m.unit} />
+        </>}
+        <Tile icon="credit-card" tint="bg-emerald-50" label={ops.owner ? "Shift ငွေပို / လို" : "ကိုယ့် Shift ငွေပို / လို"} value={m.fmt(difference)} unit={m.unit} sub={`ပိတ်ပြီး ${closed.length} · ဖွင့်ထား ${ops.shifts.length - closed.length}`} />
       </div>
 
       {family.length ? <BranchCompare rows={family} m={m} current={shop.id} period={period} /> : null}
 
-      <ReportsView data={data} period={period} fileTag={`${range.from}_${range.to}`} showCost={showCost} />
+      <ReportsView data={data} period={period} fileTag={`${range.from}_${range.to}`} showCost={showCost} operations={<>
+        <FinanceCards d={finance} ops={ops} period={period} m={m} />
+        <ShiftCard ops={ops} period={period} m={m} />
+      </>} />
     </div>
   );
 }
 
 function Tile({ icon, tint, label, value, unit, sub, delta }: { icon: Icon3DName; tint: string; label: string; value: string; unit: string; sub?: string; delta?: number | null }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-3xl bg-white p-4 ring-1 ring-black/[.06] sm:p-5">
-      <div className="flex items-start justify-between gap-2">
+    <div className="flex min-w-0 flex-col [overflow-wrap:anywhere] rounded-3xl bg-white p-4 ring-1 ring-black/[.06] sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${tint}`}>
           <Icon3D name={icon} size={32} />
         </span>
@@ -131,7 +139,7 @@ function Tile({ icon, tint, label, value, unit, sub, delta }: { icon: Icon3DName
         <span className="num text-[21px] font-bold leading-tight sm:text-[25px]">{value}</span>
         <span className="text-[12.5px] text-ink-dim">{unit}</span>
       </p>
-      {sub ? <p className="num mt-auto truncate pt-1.5 text-[12.5px] text-ink-dim">{sub}</p> : null}
+      {sub ? <p className="num mt-auto leading-loose pt-1.5 text-[12.5px] text-ink-dim">{sub}</p> : null}
     </div>
   );
 }
@@ -147,7 +155,7 @@ function ReportsSkeleton() {
         <Skeleton className="h-[54px] w-full max-w-[600px] rounded-2xl" />
       </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
+        {Array.from({length: 12}, (_,i) => i).map((i) => (
           <Skeleton key={i} className="h-[150px] rounded-3xl" />
         ))}
       </div>

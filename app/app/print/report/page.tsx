@@ -4,7 +4,7 @@ import { PaperFrame } from "@/app/_components/print/paper-frame";
 import { PAPER_CSS } from "@/app/_components/print/print-doc";
 import { Skeleton } from "@/app/_components/ui/skeleton";
 import { parseRange, presetLabel } from "@/lib/date-range";
-import { getReports, getShopsSummary, hideCost } from "@/lib/reports-data";
+import { webReports } from "@/lib/web-reports";
 import { has, requireShop } from "@/lib/session";
 import { receiptInfo } from "@/lib/shop-settings";
 import { DocBar } from "../_components/doc-bar";
@@ -36,8 +36,9 @@ async function ReportBody({ searchParams }: { searchParams: PageProps<"/app/prin
   const [{ shop, actor, shops }, sp] = await Promise.all([requireShop({ perm: "reports" }), searchParams]);
   const range = parseRange(sp.range || sp.from ? sp : { range: "month" });
   const showCost = has(actor, "viewCost");
-  const [raw, branches] = await Promise.all([getReports(shop.id, range), actor.kind === "owner" ? getShopsSummary(shops, range) : []]);
-  const data = showCost ? raw : hideCost(raw);
+  const { data, ops, finance, family: branches } = await webReports(shop.id, shops, range, {
+    owner: actor.kind === "owner", actorId: actor.id, refund: has(actor, "refund"),
+  }, showCost);
   const css = PAPER_CSS.a4;
   const query = range.preset === "custom" ? `from=${range.from}&to=${range.to}` : `range=${range.preset}`;
 
@@ -67,6 +68,13 @@ async function ReportBody({ searchParams }: { searchParams: PageProps<"/app/prin
                 printedBy: actor.name,
                 showCost,
                 branches,
+                operations: ops.owner ? {
+                  purchases: ops.total.purchases,
+                  paid: ops.total.paid + ops.total.settlements,
+                  balance: ops.suppliers.reduce((sum, v) => sum + v.balance, 0),
+                  difference: ops.shifts.reduce((sum, d) => sum + (d.difference ?? 0), 0),
+                  ...finance.flow,
+                } : undefined,
               }}
             />
           </PaperFrame>
