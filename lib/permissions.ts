@@ -4,13 +4,14 @@
  * always has everything. Plain data so the client can show the same labels.
  */
 
-export const PERMS = ["viewCost", "discount", "sellOnCredit", "reports", "catalog", "inventory", "customers", "credit"] as const;
+export const PERMS = ["viewCost", "discount", "sellOnCredit", "reports", "catalog", "inventory", "customers", "credit", "refund"] as const;
 export type Perm = (typeof PERMS)[number];
 export type Perms = Record<Perm, boolean>;
 /** Per-person changes on top of the role preset (only the keys that differ are stored). */
 export type PermOverrides = Partial<Perms>;
 
 export const PERM_INFO: Record<Perm, { label: string; hint: string; group: "money" | "sell" | "pages" }> = {
+  refund: { label: "ပြန်အပ် / လဲလှယ်", hint: "ဘောင်ချာအရ ပစ္စည်းပြန်လက်ခံ၊ ငွေပြန်အမ်းခွင့်", group: "sell" },
   viewCost: { label: "ဝယ်ရင်းဈေး နဲ့ အမြတ် မြင်ရမယ်", hint: "ပိတ်ထားရင် ဝယ်ရင်းဈေး၊ အမြတ်၊ အမြတ်ရာခိုင်နှုန်း အကုန် ဖျောက်ထားမယ်", group: "money" },
   discount: { label: "လျှော့ဈေး ပေးလို့ ရမယ်", hint: "ငွေရှင်းတဲ့အခါ လျှော့ဈေး ထည့်ခွင့်", group: "sell" },
   sellOnCredit: { label: "အကြွေး ရောင်းလို့ ရမယ်", hint: "ငွေ မပြည့်ဘဲ အကြွေးနဲ့ ရောင်းခွင့်", group: "sell" },

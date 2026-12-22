@@ -4,3 +4,4 @@ export * from "./auth-schema";
 export * from "./shop-schema";
 export * from "./catalog-schema";
 export * from "./admin-schema";
+export * from "./operations-schema";

@@ -65,6 +65,7 @@ async function OrderData({ params }: { params: Promise<{ id: string }> }) {
             </p>
           </div>
           <div className="flex flex-wrap gap-2 max-sm:w-full [&>a]:max-sm:flex-1 [&>a]:max-sm:justify-center">
+            {has(actor, "refund") && <Link href={`/app/returns?receipt=${s.receiptNo ?? s.id}`} className="inline-flex min-h-11 items-center rounded-full bg-pink-50 px-4 text-sm font-semibold text-pink-700">ပြန်အပ် / လဲလှယ်</Link>}
             {!send ? (
               <Link href={`/app/deliveries?new=${s.id}`} className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold ring-1 ring-black/10 hover:bg-[#f4f1f2]">
                 <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

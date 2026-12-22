@@ -9,6 +9,7 @@ import { Skeleton } from "@/app/_components/ui/skeleton";
 import { fmtYmd, parseRange, presetLabel, startOf, todayYmd } from "@/lib/date-range";
 import type { Money } from "@/lib/currency";
 import { has, requireShop } from "@/lib/session";
+import { adjustments } from "@/lib/operations-store";
 import { change, getShopDashboard } from "@/lib/shop-dashboard-data";
 import { getExtrasSummary } from "@/lib/extras-data";
 import { getOpenPending } from "@/lib/pending-data";
@@ -32,7 +33,10 @@ async function Home({ searchParams }: { searchParams: PageProps<"/app">["searchP
   // Staff without the reports permission start at the till.
   if (!has(actor, "reports")) redirect("/app/pos");
   const range = parseRange(await searchParams);
-  const [d, extras, held] = await Promise.all([getShopDashboard(shop.id, range), getExtrasSummary(shop.id, range), getOpenPending(shop.id)]);
+  const [d, extras, held, adj] = await Promise.all([
+    getShopDashboard(shop.id, range), getExtrasSummary(shop.id, range), getOpenPending(shop.id),
+    has(actor, "viewCost") ? adjustments(shop.id, range) : null,
+  ]);
   const heldSum = held.reduce((t, b) => t + b.total, 0);
   const heldOld = held.filter((b) => b.minutesAgo >= 24 * 60).length;
   const extrasDelta = change(extras.total, extras.previous);
@@ -96,11 +100,17 @@ async function Home({ searchParams }: { searchParams: PageProps<"/app">["searchP
         </p>
       ) : null}
 
+      {adj && (adj.expenses !== 0 || adj.refunds !== 0 || adj.profit !== 0) && (
+        <Link href={`/app/reports?from=${range.from}&to=${range.to}`} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-black/5 hover:bg-pink-50">
+          <span className="text-sm leading-loose text-ink-dim">{period} · ပြန်အပ်၊ လဲလှယ်မှုနှင့် ဆိုင်အသုံးစရိတ် နုတ်ပြီး</span>
+          <strong className="text-pink-700">အသားတင်အမြတ် {m.amt(d.totals.profit + adj.profit)} →</strong>
+        </Link>
+      )}
       {/* hero + KPI bento */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <TodayHero today={d.today} yesterday={d.yesterday} showProfit={cost} m={m} />
         {cost ? (
-          <Kpi icon="chart-up" tint="bg-emerald-50" label={`အမြတ် · ${period}`} value={m.fmt(d.totals.profit)} unit={m.unit} delta={change(d.totals.profit, d.previous.profit)}>
+          <Kpi icon="chart-up" tint="bg-emerald-50" label={`အကြမ်းအမြတ် · ${period}`} value={m.fmt(d.totals.profit)} unit={m.unit} delta={change(d.totals.profit, d.previous.profit)}>
             Margin <span className="num ml-1 font-semibold text-pink-950">{margin}%</span>
           </Kpi>
         ) : (

@@ -1,3 +1,5 @@
+import { Operations } from "../_operations/page-body";
+import { sections, type Section } from "@/lib/operations";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -6,17 +8,18 @@ import { Skeleton } from "@/app/_components/ui/skeleton";
 import { requireShop } from "@/lib/session";
 import { SHOP_NAV } from "../nav";
 
-/* Placeholder for shop sections that aren't built yet. */
-export default function SectionPage({ params }: PageProps<"/app/[section]">) {
+
+export default function SectionPage({ params, searchParams }: PageProps<"/app/[section]">) {
   return (
-    <Suspense fallback={<Skeleton aria-busy="true" className="h-[280px] w-full rounded-3xl" />}>
-      <Section params={params} />
+    <Suspense fallback={<div aria-busy="true" className="grid gap-5 md:grid-cols-2"><Skeleton className="h-80 w-full rounded-3xl" /><Skeleton className="h-96 w-full rounded-3xl" /></div>}>
+      <Section params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Section({ params }: { params: PageProps<"/app/[section]">["params"] }) {
+async function Section({ params,searchParams }: PageProps<"/app/[section]">) {
   const { section } = await params;
+  if (Object.hasOwn(sections,section)) return <Operations section={section as Section} query={await searchParams} />;
   const item = SHOP_NAV.find(([, href]) => href === `/app/${section}`);
   if (!item) notFound();
   const gate = item[3];

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { adjustments } from "@/lib/operations-store";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DateRangePicker } from "@/app/_components/date-range-picker";
@@ -29,7 +30,7 @@ async function ReportsBody({ searchParams }: { searchParams: PageProps<"/app/rep
   const showCost = has(actor, "viewCost");
   const sp = await searchParams;
   const range = parseRange(sp.range || sp.from ? sp : { range: "month" });
-  const [raw, family] = await Promise.all([getReports(shop.id, range), actor.kind === "owner" ? getShopsSummary(shops, range) : []]);
+  const [raw, adj, family] = await Promise.all([getReports(shop.id, range), showCost ? adjustments(shop.id,range) : null, actor.kind === "owner" ? getShopsSummary(shops, range) : []]);
   // Without "viewCost" no cost or profit figure leaves the server.
   const data = showCost ? raw : hideCost(raw);
   const query = range.preset === "custom" ? `from=${range.from}&to=${range.to}` : `range=${range.preset}`;
@@ -64,13 +65,20 @@ async function ReportsBody({ searchParams }: { searchParams: PageProps<"/app/rep
         </div>
       </div>
 
+      {adj && <section className="rounded-3xl bg-white p-5 ring-1 ring-black/5">
+        <h2 className="mb-3 font-bold">ပြန်အပ်၊ လဲလှယ်မှုနှင့် ဆိုင်အသုံးစရိတ် နုတ်ပြီး</h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[["ရောင်းရငွေ", s.revenue-adj.refunds],["အသားတင် ပြန်အမ်းငွေ",adj.refunds],["ဆိုင်အသုံးစရိတ်",adj.expenses],["အသားတင်အမြတ်",s.profit+adj.profit]].map(([label,value])=><div key={label} className="rounded-2xl bg-pink-50 p-3"><p className="text-sm">{label}</p><strong className="num text-lg">{m.amt(Number(value))}</strong></div>)}
+        </div>
+        <p className="mt-3 text-sm text-ink-dim">အောက်ပါ မူရင်းအရောင်းစာရင်း၊ နေ့ချုပ်နှင့် Excel တွင် ဤပြင်ဆင်ချက်များ မပါဝင်ပါ။</p>
+      </section>}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Tile icon="money-bag" tint="bg-pink-50" label="ရောင်းရငွေ" value={m.fmt(s.revenue)} unit={m.unit} delta={change(s.revenue, p.revenue)} />
         {showCost ? (
           <Tile
             icon="chart-up"
             tint="bg-emerald-50"
-            label="အမြတ်"
+            label="အကြမ်းအမြတ်"
             value={m.fmt(s.profit)}
             unit={m.unit}
             delta={change(s.profit, p.profit)}

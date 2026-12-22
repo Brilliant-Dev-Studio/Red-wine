@@ -3,7 +3,7 @@
 import { and, asc, eq, gt } from "drizzle-orm";
 import { refreshShop as refresh } from "@/lib/session";
 import { db } from "@/lib/db";
-import { customer, payment, PAYMENT_METHODS, sale, type PaymentMethod } from "@/lib/db/schema";
+import { shop as shops, customer, payment, PAYMENT_METHODS, sale, type PaymentMethod } from "@/lib/db/schema";
 import { requireShop } from "@/lib/session";
 import { shopMoney } from "@/lib/shop-settings";
 
@@ -23,6 +23,7 @@ export async function repay(input: { customerId: string; amount: number; method:
 
   try {
     const res = await db.transaction(async (tx) => {
+      await tx.select({id:shops.id}).from(shops).where(eq(shops.id,shop.id)).for("update");
       const [c] = await tx
         .select({ id: customer.id })
         .from(customer)

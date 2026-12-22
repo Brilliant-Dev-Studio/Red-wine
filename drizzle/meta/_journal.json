@@ -218,6 +218,13 @@
       "when": 1797088849672,
       "tag": "0030_bent_sway",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797933243608,
+      "tag": "0031_acoustic_frightful_four",
+      "breakpoints": true
     }
   ]
 }
