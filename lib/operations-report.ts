@@ -27,8 +27,26 @@ function accumulate(t: Totals, e: RecordRow) {
 export const afterReturns = (sales: number, t: Totals) => sales - t.refunds + t.extra;
 export const netFlow = (received: number, t: Totals) => afterReturns(received, t) - t.paid - t.settlements - t.expenses;
 
+export function netSales(sales: { revenue: number; profit: number; orders: number }, t = emptyTotals()) {
+  const revenue = afterReturns(sales.revenue, t);
+  const profit = sales.profit + t.profit;
+  return {
+    orders: sales.orders, revenue, profit,
+    gross: profit + t.expenses,
+    margin: revenue > 0 ? Math.round(profit / revenue * 100) : null,
+  };
+}
+
+export function paymentFlow(received: number, t = emptyTotals()) {
+  return {
+    incoming: received + t.extra,
+    outgoing: t.refunds + t.paid + t.settlements + t.expenses,
+    net: netFlow(received, t),
+  };
+}
+
 // Aggregate separately for comparison periods and the owner's other branches.
-export async function periodTotals(ids: string[], range: Period) {
+export async function periodTotals(ids: string[], range: Period, end = startOf(addDays(range.to, 1))) {
   const totals = new Map<string, Totals>();
   if (!ids.length) return totals;
   const rows = await db
@@ -44,7 +62,7 @@ export async function periodTotals(ids: string[], range: Period) {
       cash: sql<number>`sum(${entry.cash})`.mapWith(Number),
     })
     .from(entry)
-    .where(and(inArray(entry.shopId, ids), gte(entry.createdAt, startOf(range.from)), lt(entry.createdAt, startOf(addDays(range.to, 1)))))
+    .where(and(inArray(entry.shopId, ids), gte(entry.createdAt, startOf(range.from)), lt(entry.createdAt, end)))
     .groupBy(entry.shopId);
   for (const r of rows) totals.set(r.shopId, r);
   return totals;

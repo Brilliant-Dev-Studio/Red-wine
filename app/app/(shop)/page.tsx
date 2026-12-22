@@ -9,15 +9,16 @@ import { Skeleton } from "@/app/_components/ui/skeleton";
 import { fmtYmd, parseRange, presetLabel, startOf, todayYmd } from "@/lib/date-range";
 import type { Money } from "@/lib/currency";
 import { has, requireShop } from "@/lib/session";
-import { adjustments } from "@/lib/operations-store";
-import { change, getShopDashboard } from "@/lib/shop-dashboard-data";
+import { dashboardFinance } from "@/lib/dashboard-finance";
+import { methodLabel, MethodMark } from "@/app/_components/payment-method";
+import { change } from "@/lib/shop-dashboard-data";
 import { getExtrasSummary } from "@/lib/extras-data";
 import { getOpenPending } from "@/lib/pending-data";
 import { ExtrasBreakdown } from "@/app/_components/extras-breakdown";
 import { businessTypeLabel } from "@/lib/shop-labels";
 import { shopMoney } from "@/lib/shop-settings";
 import { dueState } from "@/lib/billing";
-import { BusyHours, MoneyTrend, PaymentDonut } from "./dashboard-charts";
+import { BusyHours, MoneyBars, MoneyTrend, PaymentDonut } from "./dashboard-charts";
 
 export default function ShopHome({ searchParams }: PageProps<"/app">) {
   return (
@@ -33,27 +34,23 @@ async function Home({ searchParams }: { searchParams: PageProps<"/app">["searchP
   // Staff without the reports permission start at the till.
   if (!has(actor, "reports")) redirect("/app/pos");
   const range = parseRange(await searchParams);
-  const [d, extras, held, adj] = await Promise.all([
-    getShopDashboard(shop.id, range), getExtrasSummary(shop.id, range), getOpenPending(shop.id),
-    has(actor, "viewCost") ? adjustments(shop.id, range) : null,
+  const cost = has(actor, "viewCost");
+  const owner = actor.kind === "owner";
+  const [d, extras, held] = await Promise.all([
+    dashboardFinance(shop.id, range, { owner, actorId: actor.id, refund: actor.perms.refund }, cost),
+    getExtrasSummary(shop.id, range), getOpenPending(shop.id),
   ]);
+  const { total, suppliers, shifts } = d.ops;
+  const closed = shifts.filter(s => s.closed);
+  const difference = closed.reduce((sum, s) => sum + (s.difference ?? 0), 0);
   const heldSum = held.reduce((t, b) => t + b.total, 0);
   const heldOld = held.filter((b) => b.minutesAgo >= 24 * 60).length;
   const extrasDelta = change(extras.total, extras.previous);
-  // Without "viewCost" no profit or cost figure leaves the server.
-  const cost = has(actor, "viewCost");
-  if (!cost) {
-    d.totals.profit = d.previous.profit = d.today.profit = d.stock.value = 0;
-    d.trend = d.trend.map((b) => ({ ...b, profit: 0 }));
-    d.top = d.top.map((t) => ({ ...t, profit: 0 }));
-  }
   const today = todayYmd();
   const demoLeft = shop.status === "demo" && shop.trialEndsAt ? Math.ceil((shop.trialEndsAt.getTime() - startOf(today).getTime()) / 86_400_000) : null;
   // Package expiry, shown to the owner only (staff can't renew).
   const due = actor.kind === "owner" && shop.status === "active" ? dueState(shop.paidUntil) : null;
   const period = range.preset === "custom" ? `${fmtYmd(range.from)} – ${fmtYmd(range.to)}` : presetLabel[range.preset];
-  const margin = d.totals.revenue ? Math.round((d.totals.profit / d.totals.revenue) * 100) : 0;
-
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* heading + period filter (applies to profit, orders and everything below) */}
@@ -100,22 +97,14 @@ async function Home({ searchParams }: { searchParams: PageProps<"/app">["searchP
         </p>
       ) : null}
 
-      {adj && (adj.expenses !== 0 || adj.refunds !== 0 || adj.profit !== 0) && (
-        <Link href={`/app/reports?from=${range.from}&to=${range.to}`} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-black/5 hover:bg-pink-50">
-          <span className="text-sm leading-loose text-ink-dim">{period} · ပြန်အပ်၊ လဲလှယ်မှုနှင့် ဆိုင်အသုံးစရိတ် နုတ်ပြီး</span>
-          <strong className="text-pink-700">အသားတင်အမြတ် {m.amt(d.totals.profit + adj.profit)} →</strong>
-        </Link>
-      )}
-      {/* hero + KPI bento */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <TodayHero today={d.today} yesterday={d.yesterday} showProfit={cost} m={m} />
-        {cost ? (
-          <Kpi icon="chart-up" tint="bg-emerald-50" label={`အကြမ်းအမြတ် · ${period}`} value={m.fmt(d.totals.profit)} unit={m.unit} delta={change(d.totals.profit, d.previous.profit)}>
-            Margin <span className="num ml-1 font-semibold text-pink-950">{margin}%</span>
-          </Kpi>
-        ) : (
-          <Kpi icon="money-bag" tint="bg-emerald-50" label={`ရောင်းရငွေ · ${period}`} value={m.fmt(d.totals.revenue)} unit={m.unit} delta={change(d.totals.revenue, d.previous.revenue)}>
-            ရွေးထားတဲ့ ကာလ စုစုပေါင်း
+        <Kpi icon="money-bag" tint="bg-pink-50" label={`အသားတင်ရောင်းရငွေ · ${period}`} value={m.fmt(d.totals.revenue)} unit={m.unit} delta={change(d.totals.revenue, d.previous.revenue)}>
+          ပြန်အပ်၊ လဲလှယ်ပြီး
+        </Kpi>
+        {cost && (
+          <Kpi icon="chart-up" tint="bg-emerald-50" label={`အသားတင်အမြတ် · ${period}`} value={m.fmt(d.totals.profit)} unit={m.unit} delta={change(d.totals.profit, d.previous.profit)}>
+            Net Margin <span className="num ml-1 font-semibold text-pink-950">{d.totals.margin === null ? "—" : d.totals.margin + "%"}</span>
           </Kpi>
         )}
         <Kpi icon="cart" tint="bg-sky-50" label={`အော်ဒါ · ${period}`} value={count(d.totals.orders)} unit="ခု" delta={change(d.totals.orders, d.previous.orders)}>
@@ -135,13 +124,30 @@ async function Home({ searchParams }: { searchParams: PageProps<"/app">["searchP
             </Link>
           ) : null}
         </Kpi>
-        <Kpi icon="memo" tint="bg-violet-50" label="ရရန်ကျန် အကြွေး" value={m.fmt(d.creditTotal)} unit={m.unit}>
+        <Kpi icon="memo" tint="bg-violet-50" label="လက်ရှိ ရရန်ကျန် အကြွေး" value={m.fmt(d.creditTotal)} unit={m.unit}>
           <span className="num mr-1 font-semibold text-pink-950">{d.debtorCount}</span> ယောက်
           {d.overdueCount ? (
             <Link href="#credit" className="ml-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700">
               <ClockIcon /> ရက်လွန် <span className="num">{d.overdueCount}</span>
             </Link>
           ) : null}
+        </Kpi>
+        {cost && <Kpi icon="receipt" tint="bg-amber-50" label="ဆိုင်အသုံးစရိတ်" value={m.fmt(total.expenses)} unit={m.unit}>
+          အကြမ်းအမြတ် {m.amt(d.totals.gross)}
+        </Kpi>}
+        <Kpi icon="clipboard" tint="bg-rose-50" label="ပြန်အမ်းငွေ" value={m.fmt(total.refunds)} unit={m.unit}>
+          လဲလှယ်ရငွေ {m.amt(total.extra)}
+        </Kpi>
+        {owner && <>
+          <Kpi icon="truck" tint="bg-sky-50" label="ကုန်ဝယ်ယူမှု" value={m.fmt(total.purchases)} unit={m.unit}>
+            ဝယ်စဉ်ပေးငွေ {m.amt(total.paid)}
+          </Kpi>
+          <Kpi icon="store" tint="bg-violet-50" label={`Supplier ပေးရန်ကျန် · ${fmtYmd(range.to)}`} value={m.fmt(suppliers.reduce((sum, v) => sum + v.balance, 0))} unit={m.unit}>
+            အကြွေးဆပ်ငွေ {m.amt(total.settlements)}
+          </Kpi>
+        </>}
+        <Kpi icon="credit-card" tint="bg-emerald-50" label={owner ? "Shift ငွေပို / လို" : "ကိုယ့် Shift ငွေပို / လို"} value={difference > 0 ? "+" + m.fmt(difference) : m.fmt(difference)} unit={m.unit}>
+          ပိတ်ပြီး {closed.length} · ဖွင့်ထား {shifts.length - closed.length}
         </Kpi>
       </div>
 
@@ -173,7 +179,28 @@ async function Home({ searchParams }: { searchParams: PageProps<"/app">["searchP
           <MoneyTrend buckets={d.trend} granularity={d.granularity} showProfit={cost} />
         </Card>
 
-        <Card title="ငွေပေးချေမှု" icon="credit-card" hint={m.amt(d.payments.reduce((s, p) => s + p.amount, 0))}>
+        {owner && <Card title="ဆိုင်အသုံးစရိတ်" icon="receipt" hint={m.amt(total.expenses)}>
+          <MoneyBars caption="အမျိုးအစားအလိုက် အသုံးစရိတ်" rows={d.categories} />
+        </Card>}
+        {owner && <Card title="ငွေဝင် / ငွေထွက်" icon="money-bag" hint={period}>
+          <MoneyBars caption="ငွေဝင် / ငွေထွက်" rows={[{ label: "ငွေဝင်", amount: d.flow.incoming }, { label: "ငွေထွက်", amount: d.flow.outgoing }]} />
+          <div className="mt-3 rounded-2xl bg-pink-50 p-4 text-sm leading-loose">
+            <p>အသားတင်ငွေစီးဆင်းမှု</p>
+            <strong className="num text-xl">{m.amt(d.flow.net)}</strong>
+            <p>ငွေအံဆွဲ အပြောင်းအလဲ {m.amt(d.drawerReceipts + total.cash)}</p>
+          </div>
+        </Card>}
+        {owner && <Card title="နည်းလမ်းအလိုက် အသားတင်ငွေ" hint={period} className="min-w-0 md:col-span-2 xl:col-span-1">
+          <dl className="divide-y divide-black/5">
+            {d.methods.map(p => (
+              <div key={p.method} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm leading-loose">
+                <dt className="flex items-center gap-2"><MethodMark id={p.method} size={26} />{methodLabel(p.method)}</dt>
+                <dd className="num font-semibold">{m.amt(p.net)}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>}
+        <Card title="အရောင်းနှင့် အကြွေးရငွေ" icon="credit-card" hint={m.amt(d.payments.reduce((s, p) => s + p.amount, 0))}>
           <PaymentDonut data={d.payments} />
         </Card>
 
@@ -193,7 +220,7 @@ async function Home({ searchParams }: { searchParams: PageProps<"/app">["searchP
           <Debtors list={d.debtors} m={m} />
         </Card>
 
-        <Card title="အပိုကုန်ကျစရိတ်" icon="receipt" className="md:col-span-2 xl:col-span-1" action={<SeeAll href="/app/extras" />}>
+        <Card title="ဘေလ်အပိုကြေး" icon="receipt" className="md:col-span-2 xl:col-span-1" action={<SeeAll href="/app/extras" />}>
           <p className="mb-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <span className="num text-[26px] font-bold leading-tight">{m.fmt(extras.total)}</span>
             <span className="text-[12.5px] text-ink-dim">{m.unit} · ဘေလ် {extras.orders} စောင်</span>
@@ -206,6 +233,26 @@ async function Home({ searchParams }: { searchParams: PageProps<"/app">["searchP
           <ExtrasBreakdown rows={extras.byLabel} limit={4} m={m} />
         </Card>
 
+        {shifts.length > 0 && (
+          <Card title={owner ? "ငွေကိုင် Shift များ" : "ကိုယ့် Shift များ"} icon="clipboard" hint={period} className="md:col-span-2 xl:col-span-3">
+            <div className="max-h-80 divide-y divide-black/5 overflow-y-auto">
+              {shifts.slice().reverse().map((shift, i) => (
+                <div key={i} className="grid grid-cols-2 gap-3 py-3 text-sm leading-loose [overflow-wrap:anywhere] md:grid-cols-5">
+                  <div>
+                    <strong>{shift.by}</strong>
+                    <p className="text-xs leading-loose text-ink-dim">{shift.opened.toLocaleString("en-GB", { timeZone: "Asia/Yangon", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
+                  </div>
+                  {([["အဖွင့်ငွေ", shift.opening], ["ရှိရမည့်ငွေ", shift.target], ["ရေတွက်ငွေ", shift.counted], ["ပို / လို", shift.difference]] as const).map(([name, value]) => (
+                    <div key={name}>
+                      <p className="text-ink-dim">{name}</p>
+                      <strong className="num">{value === null ? (!shift.closed && name === "ပို / လို" ? "ဖွင့်ထား" : "—") : m.amt(value)}</strong>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
         <Card title="နောက်ဆုံး အော်ဒါများ" icon="clipboard" className="md:col-span-2 xl:col-span-3" action={<SeeAll href="/app/orders" />}>
           <Recent list={d.recent} m={m} />
         </Card>
@@ -225,9 +272,9 @@ function TodayHero({ today, yesterday, showProfit, m }: { today: { revenue: numb
       <Icon3D name="money-bag" size={72} className="absolute right-4 top-4 drop-shadow-[0_12px_20px_rgba(0,0,0,.35)] sm:right-6 sm:top-6" />
 
       <div className="relative flex h-full flex-col">
-        <p className="text-[14px] font-semibold text-white/70">ဒီနေ့ ရောင်းရငွေ</p>
+        <p className="pr-16 text-[14px] font-semibold text-white/70">ဒီနေ့ အသားတင်ရောင်းရငွေ</p>
         <p className="mt-2 flex flex-wrap items-baseline gap-x-2 pr-20">
-          <span className="num text-[clamp(2.1rem,5vw,3rem)] font-bold leading-none tracking-tight">{m.fmt(today.revenue)}</span>
+          <span className="num text-[clamp(2.1rem,5vw,3rem)] font-bold leading-none [overflow-wrap:anywhere]">{m.fmt(today.revenue)}</span>
           <span className="text-[15px] font-semibold text-white/60">{m.unit}</span>
         </p>
         <p className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
@@ -246,15 +293,15 @@ function TodayHero({ today, yesterday, showProfit, m }: { today: { revenue: numb
           )}
         </p>
 
-        <dl className={`mt-6 grid gap-2 sm:gap-3 xl:mt-auto ${showProfit ? "grid-cols-3" : "grid-cols-2"}`}>
+        <dl className={`mt-6 grid gap-2 sm:gap-3 xl:mt-auto ${showProfit ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
           {[
             ["အော်ဒါ", count(today.orders), "ခု"],
-            ...(showProfit ? [["အမြတ်", m.fmt(today.profit), m.unit]] : []),
+            ...(showProfit ? [["အသားတင်အမြတ်", m.fmt(today.profit), m.unit]] : []),
             ["ပျမ်းမျှ", m.fmt(today.orders ? Math.round(today.revenue / today.orders) : 0), m.unit],
           ].map(([k, v, u]) => (
-            <div key={k} className="min-w-0 rounded-2xl bg-white/[.07] px-3 py-3 ring-1 ring-white/10 sm:px-4">
+            <div key={k} className={`min-w-0 rounded-2xl bg-white/[.07] px-3 py-3 ring-1 ring-white/10 sm:px-4 ${k === "အသားတင်အမြတ်" ? "col-span-2 row-start-1 sm:col-span-1 sm:row-auto" : ""}`}>
               <dt className="text-[12px] text-white/60">{k}</dt>
-              <dd className="mt-1 truncate">
+              <dd className="mt-1 [overflow-wrap:anywhere]">
                 <span className="num text-[17px] font-bold sm:text-[19px]">{v}</span> <span className="text-[11.5px] text-white/50">{u}</span>
               </dd>
             </div>
@@ -267,8 +314,8 @@ function TodayHero({ today, yesterday, showProfit, m }: { today: { revenue: numb
 
 function Kpi({ icon, tint, label, value, unit, delta, children }: { icon: Icon3DName; tint: string; label: string; value: string; unit: string; delta?: number | null; children?: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-3xl bg-white p-4 ring-1 ring-black/[.06] sm:p-5">
-      <div className="flex items-start justify-between gap-2">
+    <div className="flex min-w-0 flex-col rounded-3xl bg-white p-4 [overflow-wrap:anywhere] ring-1 ring-black/[.06] sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${tint}`}>
           <Icon3D name={icon} size={32} />
         </span>
@@ -547,14 +594,14 @@ function HomeSkeleton() {
       </div>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Skeleton className="col-span-2 h-[248px] rounded-3xl xl:row-span-2 xl:h-auto" />
-        {[0, 1, 2, 3].map((i) => (
+        {Array.from({ length: 10 }, (_, i) => i).map((i) => (
           <Skeleton key={i} className="h-[172px] rounded-3xl" />
         ))}
       </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Skeleton className="h-[440px] rounded-3xl md:col-span-2" />
         {/* payment, top 5, busy hours (wide), low stock, credit, extras, recent (full row) */}
-        {["", "", "md:col-span-2", "", "", "md:col-span-2 xl:col-span-1", "md:col-span-2 xl:col-span-3"].map((span, i) => (
+        {["", "", "md:col-span-2 xl:col-span-1", "", "", "md:col-span-2", "", "", "md:col-span-2 xl:col-span-1", "md:col-span-2 xl:col-span-3"].map((span, i) => (
           <Skeleton key={i} className={`h-[360px] rounded-3xl ${span}`} />
         ))}
       </div>

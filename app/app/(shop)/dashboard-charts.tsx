@@ -10,7 +10,7 @@ import { fmtYmd } from "@/lib/date-range";
 /* Shop dashboard charts. Rules: "Charts" in AGENTS.md — one measure per
    chart, brand pink for a single series, ink-coloured text, tooltip + table. */
 
-type Bucket = { from: string; to: string; revenue: number; profit: number; orders: number };
+type Bucket = { from: string; to: string; revenue: number; profit: number; gross?: number; orders: number };
 
 const label = (b: Bucket) => (b.from === b.to ? fmtYmd(b.from) : `${fmtYmd(b.from)} – ${fmtYmd(b.to)}`);
 const short = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M` : n >= 1000 ? `${Math.round(n / 1000)}K` : String(n));
@@ -20,6 +20,7 @@ const count = new Intl.NumberFormat("en-US");
 /** `unit: null` = money (the shop's currency unit). */
 const MEASURES = {
   revenue: { tab: "ရောင်းရငွေ", unit: null },
+  gross: { tab: "အကြမ်းအမြတ်", unit: null },
   profit: { tab: "အမြတ်", unit: null },
   orders: { tab: "အော်ဒါ", unit: "ခု" },
 } as const;
@@ -29,9 +30,11 @@ type Measure = keyof typeof MEASURES;
 export function MoneyTrend({ buckets, granularity, showProfit = true }: { buckets: Bucket[]; granularity: "day" | "week"; showProfit?: boolean }) {
   const m = useMoney();
   const [k, setK] = useState<Measure>("revenue");
-  const total = buckets.reduce((s, b) => s + b[k], 0);
-  const best = buckets.reduce<Bucket | null>((a, b) => (!a || b[k] > a[k] ? b : a), null);
-  const empty = total === 0;
+  const net = buckets[0]?.gross !== undefined;
+  const title = (t: Measure) => net && t === "profit" ? "အသားတင်အမြတ်" : net && t === "revenue" ? "အသားတင်ရောင်းရငွေ" : MEASURES[t].tab;
+  const total = buckets.reduce((s, b) => s + (b[k] ?? 0), 0);
+  const best = buckets.reduce<Bucket | null>((a, b) => (!a || (b[k] ?? 0) > (a[k] ?? 0) ? b : a), null);
+  const empty = buckets.every(b => !b[k]);
   const isMoney = MEASURES[k].unit === null;
   const unit = MEASURES[k].unit ?? m.unit;
   const fmt = isMoney ? m.fmt : (n: number) => count.format(n);
@@ -45,12 +48,12 @@ export function MoneyTrend({ buckets, granularity, showProfit = true }: { bucket
           </p>
           {best && !empty ? (
             <p className="mt-0.5 text-[12.5px] text-ink-dim">
-              အများဆုံး <span className="num font-semibold text-pink-950">{label(best)}</span> · <span className="num">{fmt(best[k])}</span>
+              အများဆုံး <span className="num font-semibold text-pink-950">{label(best)}</span> · <span className="num">{fmt(best[k] ?? 0)}</span>
             </p>
           ) : null}
         </div>
-        <div role="tablist" aria-label="ပြမယ့် တန်ဖိုး" className="flex rounded-2xl bg-[#f6f4f5] p-1">
-          {(Object.keys(MEASURES) as Measure[]).filter((t) => showProfit || t !== "profit").map((t) => (
+        <div role="tablist" aria-label="ပြမယ့် တန်ဖိုး" className="flex flex-wrap rounded-2xl bg-[#f6f4f5] p-1">
+          {(Object.keys(MEASURES) as Measure[]).filter((t) => t === "gross" ? showProfit && net : showProfit || t !== "profit").map((t) => (
             <button
               key={t}
               type="button"
@@ -59,13 +62,13 @@ export function MoneyTrend({ buckets, granularity, showProfit = true }: { bucket
               onClick={() => setK(t)}
               className={`h-11 whitespace-nowrap rounded-xl px-3.5 text-[13.5px] font-semibold transition-colors ${k === t ? "bg-white text-pink-950 shadow-sm ring-1 ring-black/[.06]" : "text-ink-dim hover:text-pink-950"}`}
             >
-              {MEASURES[t].tab}
+              {title(t)}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="mt-4 h-56 sm:h-64 xl:h-72" role="img" aria-label={`${MEASURES[k].tab} စုစုပေါင်း ${fmt(total)} ${unit}၊ ${granularity === "week" ? "အပတ်" : "ရက်"}အလိုက်`}>
+      <div className="mt-4 h-56 sm:h-64 xl:h-72" role="img" aria-label={`${title(k)} စုစုပေါင်း ${fmt(total)} ${unit}၊ ${granularity === "week" ? "အပတ်" : "ရက်"}အလိုက်`}>
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={buckets} margin={{ top: 10, right: 8, bottom: 0, left: -6 }}>
             <defs>
@@ -87,7 +90,7 @@ export function MoneyTrend({ buckets, granularity, showProfit = true }: { bucket
               stroke={SERIES_SINGLE}
               strokeWidth={2}
               fill="url(#trendFill)"
-              dot={false}
+              dot={buckets.length === 1 ? { r: 5, fill: SERIES_SINGLE, stroke: CHART_INK.surface, strokeWidth: 2 } : false}
               activeDot={{ r: 5, stroke: CHART_INK.surface, strokeWidth: 2, fill: SERIES_SINGLE }}
               isAnimationActive={false}
             />
@@ -95,9 +98,9 @@ export function MoneyTrend({ buckets, granularity, showProfit = true }: { bucket
         </ResponsiveContainer>
       </div>
       <TableView
-        caption={MEASURES[k].tab}
+        caption={title(k)}
         head={[granularity === "week" ? "အပတ်" : "ရက်", unit]}
-        rows={buckets.map((b) => [label(b), fmt(b[k])])}
+        rows={buckets.map((b) => [label(b), fmt(b[k] ?? 0)])}
       />
     </div>
   );
@@ -218,6 +221,35 @@ export function PaymentDonut({ data }: { data: { method: string; amount: number;
         </ul>
       </div>
       <TableView caption="ငွေပေးချေမှု အမျိုးအစား" head={["နည်းလမ်း", m.unit]} rows={rows.map((r) => [`${r.label} (${r.n})`, m.fmt(r.amount)])} />
+    </div>
+  );
+}
+
+export function MoneyBars({ rows, caption }: { rows: { label: string; amount: number }[]; caption: string }) {
+  const m = useMoney();
+  const maximum = Math.max(1, ...rows.map(r => r.amount));
+  return (
+    <div>
+      {!rows.length && <p className="py-6 text-sm text-ink-dim">ဒီကာလမှာ စာရင်းမရှိသေးပါ။</p>}
+      <div className="max-h-72 space-y-3 overflow-y-auto" role="group" aria-label={caption}>
+        {rows.map(row => (
+          <div key={row.label} aria-label={row.label + " " + m.amt(row.amount)}>
+            <div className="flex flex-wrap justify-between gap-x-2 text-sm leading-loose [overflow-wrap:anywhere]">
+              <span>{row.label}</span><strong className="num">{m.amt(row.amount)}</strong>
+            </div>
+            <ResponsiveContainer width="100%" height={18}>
+              <BarChart layout="vertical" data={[row]} margin={{ top: 0, left: 0, bottom: 0, right: 0 }}>
+                <XAxis type="number" domain={[0, maximum]} hide />
+                <YAxis type="category" dataKey="label" hide />
+                <Tooltip cursor={false}
+                  content={p => <Tip active={p.active} payload={p.payload} title={row.label} money />} />
+                <Bar dataKey="amount" barSize={12} radius={[0,4,4,0]} fill={SERIES_SINGLE} background={{ fill: CHART_INK.grid }} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ))}
+      </div>
+      {rows.length > 0 && <TableView caption={caption} head={["အမျိုးအစား", m.unit]} rows={rows.map(r => [r.label, m.fmt(r.amount)])} />}
     </div>
   );
 }

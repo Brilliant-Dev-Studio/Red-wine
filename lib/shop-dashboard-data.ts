@@ -61,7 +61,12 @@ export async function getShopDashboard(shopId: string, range: DateRange, now = D
       .orderBy(desc(sql`sum(${saleItem.qty} * ${saleItem.price})`))
       .limit(5),
     db
-      .select({ method: payment.method, amount: sql<number>`sum(${payment.amount})::int`, n: sql<number>`count(*)::int` })
+      .select({
+        method: payment.method,
+        amount: sql<number>`sum(${payment.amount})`.mapWith(Number),
+        fx: sql<number>`coalesce(sum(${payment.amount} + coalesce(${payment.fxChange},0)) filter(where ${payment.fxCurrency} is not null),0)`.mapWith(Number),
+        n: sql<number>`count(*)::int`,
+      })
       .from(payment)
       .where(and(eq(payment.shopId, shopId), gte(payment.createdAt, start), lt(payment.createdAt, end)))
       .groupBy(payment.method),
@@ -141,6 +146,8 @@ export async function getShopDashboard(shopId: string, range: DateRange, now = D
     lowStock,
     top,
     payments,
+    // Foreign notes stay separate; the change came from the local drawer.
+    drawerReceipts: (pays.find(p => p.method === "cash")?.amount ?? 0) - pays.reduce((sum, p) => sum + p.fx, 0),
     debtors: debtors.slice(0, 5),
     debtorCount: debtors.length,
     overdueCount: debtors.filter((d) => d.overdueDays > 0).length,

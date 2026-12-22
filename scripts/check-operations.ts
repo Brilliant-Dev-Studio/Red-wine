@@ -5,7 +5,7 @@ import { db } from "../lib/db";
 import { user, shop, sale, saleItem, shift, catalogItem, itemVariant, payment, entry } from "../lib/db/schema";
 import { postOperation, cashTotals, outstanding, adjustments } from "../lib/operations-store";
 import { expected, refundable, type Operation } from "../lib/operations";
-import { operationReport, periodTotals, afterReturns, netFlow } from "../lib/operations-report";
+import { operationReport, periodTotals, afterReturns, netFlow, netSales, paymentFlow } from "../lib/operations-report";
 import { todayYmd, startOf, addDays } from "../lib/date-range";
 const uuid = () => crypto.randomUUID();
 async function main() {
@@ -110,6 +110,14 @@ async function main() {
     assert.equal(ops.total.paid, 100);
     assert.equal(afterReturns(199, ops.total), 120);
     assert.equal(netFlow(259, ops.total), -430);
+    assert.deepEqual(netSales({ revenue: 199, profit: 79, orders: 1 }, ops.total),
+      { revenue: 120, profit: 30, gross: 60, margin: 25, orders: 1 });
+    const loss = netSales({ revenue: 0, profit: 0, orders: 0 }, ops.total);
+    assert.equal(loss.margin, null);
+    assert.equal(loss.profit, -49);
+    const flow = paymentFlow(259, ops.total);
+    assert.equal(flow.incoming - flow.outgoing, -430);
+    assert.equal(flow.net, -430);
     assert.equal(ops.methods.get("bank")?.settlements, 180);
     assert.equal(ops.total.cash + 259 + 1000, target);
     assert.equal(ops.shifts[0].difference, 700 - target);
