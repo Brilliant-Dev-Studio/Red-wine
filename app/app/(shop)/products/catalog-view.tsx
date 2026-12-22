@@ -51,6 +51,7 @@ export function CatalogView({
   library,
   initialQuery,
   initialCat = "",
+  initialCreate = false,
   showCost = true,
 }: {
   kind: ItemKind;
@@ -61,6 +62,7 @@ export function CatalogView({
   initialQuery: string;
   /** Category id from `?cat=` ("none" = items without one). */
   initialCat?: string;
+  initialCreate?: boolean;
   /** Off for staff without "viewCost": no stock value, margins or cost column. */
   showCost?: boolean;
 }) {
@@ -72,7 +74,7 @@ export function CatalogView({
   const [stock, setStock] = useState<StockFilter>("all");
   const [sort, setSort] = useState<Sort>("name");
   const base = product ? "/app/products" : "/app/services";
-  const [sheet, setSheet] = useState<{ item: CatalogRow | null; copy?: boolean } | null>(null);
+  const [sheet, setSheet] = useState<{ item: CatalogRow | null; copy?: boolean } | null>(initialCreate ? { item: null } : null);
   const [toDelete, setToDelete] = useState<CatalogRow | null>(null);
 
   const shown = useMemo(() => {
@@ -380,7 +382,10 @@ export function CatalogView({
           library={library}
           usedUnits={rows.map((r) => r.unit)}
           showCost={showCost}
-          onClose={() => setSheet(null)}
+          onClose={() => {
+            setSheet(null);
+            if (initialCreate) window.history.replaceState(null, "", base);
+          }}
         />
       ) : null}
       {toDelete ? <ConfirmDelete item={toDelete} onClose={() => setToDelete(null)} /> : null}

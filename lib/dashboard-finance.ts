@@ -1,20 +1,30 @@
 import "server-only";
-import { addDays, previousRange, todayYmd, type DateRange } from "./date-range";
-import { emptyTotals, netSales, operationReport, paymentFlow, periodTotals, type OperationReport, type ReportAccess } from "./operations-report";
+import { addDays, startOf, previousRange, todayYmd, type DateRange } from "./date-range";
+import { supplierInvoices, emptyTotals, netSales, operationReport, paymentFlow, periodTotals, type OperationReport, type ReportAccess } from "./operations-report";
 import { getShopDashboard } from "./shop-dashboard-data";
 
 export async function dashboardFinance(shopId: string, range: DateRange, access: ReportAccess, cost: boolean, now = Date.now()) {
   const today = todayYmd(now);
   const yesterday = addDays(today, -1);
-  const [d, ops, previous, current, prior] = await Promise.all([
+  const [d, ops, previous, current, prior, invoices] = await Promise.all([
     getShopDashboard(shopId, range, now),
     operationReport(shopId, range, access),
     periodTotals([shopId], previousRange(range)),
     today >= range.from && today <= range.to ? null : periodTotals([shopId], { from: today, to: today }),
     // The hero compares only the portion of yesterday through this time in Yangon.
     periodTotals([shopId], { from: yesterday, to: yesterday }, new Date(now - 86_400_000)),
+    access.owner && range.to !== today ? supplierInvoices(shopId, startOf(addDays(today, 1))) : null,
   ]);
+  // Alerts always use today's open invoices, even while viewing a historical period.
+  const due = new Map<string, string>();
+  for (const row of invoices ?? ops.suppliers) {
+    if (row.id && row.balance > 0 && row.due && row.due <= today && row.due < (due.get(row.id) ?? "9999")) {
+      due.set(row.id, row.due);
+    }
+  }
+  const overdueVendors = [...due.values()].filter(day => day < today).length;
   return {
+    overdueVendors, dueToday: due.size - overdueVendors,
     ...d, ops, ...ledger(d.payments, ops), trend: netTrend(d.trend, ops, cost),
     totals: netSales(d.totals, ops.total),
     previous: netSales(d.previous, previous.get(shopId)),

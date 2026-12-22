@@ -67,6 +67,19 @@ export async function periodTotals(ids: string[], range: Period, end = startOf(a
   for (const r of rows) totals.set(r.shopId, r);
   return totals;
 }
+export function supplierInvoices(shopId: string, end: Date) {
+  return db
+    .select({
+      id: entry.supplierId,
+      invoice: sql<string>`coalesce(${entry.invoiceId},${entry.id})`,
+      balance: sql<number>`sum(case when ${entry.kind}='purchase' then ${entry.amount} else 0 end - ${entry.paid})`.mapWith(Number),
+      due: sql<string | null>`max(${entry.dueOn})`,
+    })
+    .from(entry)
+    .where(and(eq(entry.shopId, shopId), inArray(entry.kind, ["purchase", "settlement"]), lt(entry.createdAt, end)))
+    .groupBy(entry.supplierId, sql`coalesce(${entry.invoiceId},${entry.id})`);
+}
+
 export type OperationReport = Awaited<ReturnType<typeof operationReport>>;
 export async function operationReport(shopId: string, range: Period, access: ReportAccess) {
   const start = startOf(range.from),
@@ -85,18 +98,7 @@ export async function operationReport(shopId: string, range: Period, access: Rep
           .orderBy(asc(supplier.name))
       : [],
     // Include earlier invoices and payments, excluding everything after the cutoff.
-    access.owner
-      ? db
-          .select({
-            id: entry.supplierId,
-            invoice: sql<string>`coalesce(${entry.invoiceId},${entry.id})`,
-            balance: sql<number>`sum(case when ${entry.kind}='purchase' then ${entry.amount} else 0 end - ${entry.paid})`.mapWith(Number),
-            due: sql<string | null>`max(${entry.dueOn})`,
-          })
-          .from(entry)
-          .where(and(eq(entry.shopId, shopId), inArray(entry.kind, ["purchase", "settlement"]), lt(entry.createdAt, end)))
-          .groupBy(entry.supplierId, sql`coalesce(${entry.invoiceId},${entry.id})`)
-      : [],
+    access.owner ? supplierInvoices(shopId, end) : [],
     db
       .select()
       .from(shift)

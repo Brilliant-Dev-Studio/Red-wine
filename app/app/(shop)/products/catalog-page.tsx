@@ -21,11 +21,13 @@ export function CatalogPage({ kind, searchParams }: { kind: ItemKind; searchPara
 async function Catalog({ kind, searchParams }: { kind: ItemKind; searchParams: Search }) {
   const { shop, actor } = await requireShop({ perm: "catalog" });
   const showCost = has(actor, "viewCost");
-  const [{ q, cat }, { rows: all, categories }, { sets }] = await Promise.all([searchParams, getCatalog(shop.id, kind), kind === "product" ? getOptionSets(shop.id) : { sets: [] }]);
+  const [{ q, cat, create }, { rows: all, categories }, { sets }] = await Promise.all([searchParams, getCatalog(shop.id, kind), kind === "product" ? getOptionSets(shop.id) : { sets: [] }]);
   // Without "viewCost" buying costs never reach the browser.
   const rows = showCost ? all : all.map((r) => ({ ...r, cost: 0 }));
   return (
     <CatalogView
+      key={create === "1" ? "create" : "list"}
+      initialCreate={create === "1"}
       kind={kind}
       businessType={shop.businessType}
       rows={rows}
