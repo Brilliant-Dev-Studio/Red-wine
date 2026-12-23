@@ -3,7 +3,9 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { MoneyText, useMoney } from "@/app/_components/money";
 import { Spinner } from "@/app/_components/ui/spinner";
-import { categories, methodLabels, type Choice, type FormSpec, type Operation } from "@/lib/operations";
+import { MethodMark, methodLabel } from "@/app/_components/payment-method";
+import type { PaymentMethod } from "@/lib/db/schema";
+import { categories, type Choice, type FormSpec, type Operation } from "@/lib/operations";
 import { submitEntry } from "./actions";
 
 const field =
@@ -54,8 +56,11 @@ export function Picker({ choices, onPick }: { choices: Choice[]; onPick: (item: 
             }}
             className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-pink-50"
           >
-            <span>
-              {c.name} · {c.unit}
+            <span className="min-w-0">
+              <strong>{c.name}</strong>
+              <span className="block text-xs leading-loose text-ink-dim">
+                လက်ကျန် {c.stock} {c.unit}
+              </span>
             </span>
             <span className="text-xl text-pink-700">+</span>
           </button>
@@ -65,7 +70,84 @@ export function Picker({ choices, onPick }: { choices: Choice[]; onPick: (item: 
     </div>
   );
 }
-export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: string[]; spec: FormSpec }) {
+function DrawerAmount({ amount, setAmount, target }: { amount: number; setAmount: (n: number) => void; target?: number }) {
+  const m = useMoney();
+  const [entered, setEntered] = useState(false);
+  const close = target !== undefined;
+  const diff = amount - (target ?? 0);
+  const notes = m.code === "MMK" ? [100, 200, 500, 1000, 5000, 10000] : m.notes;
+  function update(value: number) {
+    setAmount(value);
+    setEntered(true);
+  }
+  return (
+    <div className="space-y-3">
+      <label className="block font-semibold">
+        {close ? "လက်တွေ့ရှိငွေ" : "အဖွင့် အမ်းငွေ"} ({m.unit})
+        <MoneyText
+          className="num mt-2 block min-h-16 w-full min-w-0 rounded-2xl bg-[#f6f4f5] px-4 py-2 text-right text-2xl font-bold leading-loose ring-1 ring-black/[.06] focus:outline-pink-500"
+          autoComplete="off"
+          placeholder="0"
+          value={amount}
+          max={2000000000}
+          onValue={update}
+        />
+      </label>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-ink-dim">နှိပ်တိုင်း ပေါင်းထည့်မယ်</span>
+        <button
+          type="button"
+          className="min-h-11 min-w-11 font-semibold text-pink-700 disabled:opacity-50"
+          disabled={!amount}
+          onClick={() => {
+            setAmount(0);
+            setEntered(false);
+          }}
+        >
+          ရှင်းမယ်
+        </button>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {notes.map((note) => (
+          <button
+            type="button"
+            key={note}
+            className="num min-h-12 rounded-xl bg-pink-50 px-1 text-sm font-semibold text-pink-700 hover:bg-pink-100 disabled:opacity-50"
+            disabled={amount + m.of(note) > 2000000000}
+            onClick={() => update(amount + m.of(note))}
+          >
+            +{m.fmt(m.of(note))}
+          </button>
+        ))}
+      </div>
+      {close && (
+        <div
+          aria-live="polite"
+          className={`rounded-2xl p-4 ${!entered ? "bg-[#f6f4f5]" : diff === 0 ? "bg-emerald-50 text-emerald-700" : diff < 0 ? "bg-pink-50 text-pink-700" : "bg-amber-50 text-amber-800"}`}
+        >
+          <div className="flex flex-wrap justify-between gap-x-3">
+            <span>ရှိရမည့်ငွေ</span>
+            <strong className="num">{m.amt(target)}</strong>
+          </div>
+          <div className="mt-2 flex flex-wrap justify-between gap-x-3 border-t border-black/10 pt-2 font-bold">
+            {!entered ? (
+              <p className="font-normal text-ink-dim">ငွေပမာဏ ထည့်ပြီး ကွာဟချက် စစ်ပါ။</p>
+            ) : diff === 0 ? (
+              "စာရင်းကိုက်သည်"
+            ) : (
+              <>
+                <span>{diff < 0 ? "လိုငွေ" : "ပိုငွေ"}</span>
+                <span className="num">{m.amt(Math.abs(diff))}</span>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: PaymentMethod[]; spec: FormSpec }) {
   const m = useMoney();
   const router = useRouter();
   const [rows, setRows] = useState<(Choice & { qty: number; cost: number })[]>([]);
@@ -111,7 +193,11 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
         op = { kind: "close", shiftId: spec.shiftId, expected: spec.expected, counted: amount };
         break;
     }
-    if (op.kind === "close" && !window.confirm(labels.close + " • " + m.amt(amount) + " ?")) return;
+    if (op.kind === "close") {
+      const diff = amount - op.expected;
+      const summary = diff === 0 ? "စာရင်းကိုက်သည်" : (diff < 0 ? "လိုငွေ " : "ပိုငွေ ") + m.amt(Math.abs(diff));
+      if (!window.confirm("လက်တွေ့ရှိငွေ " + m.amt(amount) + "\n" + summary + "\nငွေစာရင်း ပိတ်မလား။")) return;
+    }
     locked.current = true;
     setStatus("");
     setError("");
@@ -149,15 +235,35 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
           <>
             <label>
               အမည်
-              <input className={field} name="name" required maxLength={100} defaultValue={spec.vendor?.name} />
+              <input
+                className={field}
+                name="name"
+                placeholder="ဆိုင် သို့မဟုတ် ကုန်ပေးသူအမည်"
+                required
+                maxLength={100}
+                defaultValue={spec.vendor?.name}
+              />
             </label>
             <label>
               ဖုန်း
-              <input type="tel" className={field} name="phone" maxLength={40} defaultValue={spec.vendor?.phone} />
+              <input
+                type="tel"
+                className={field}
+                name="phone"
+                placeholder="09…"
+                maxLength={40}
+                defaultValue={spec.vendor?.phone}
+              />
             </label>
             <label>
               လိပ်စာ
-              <input className={field} name="address" maxLength={200} defaultValue={spec.vendor?.address} />
+              <input
+                className={field}
+                name="address"
+                placeholder="လမ်း၊ မြို့နယ်၊ မြို့"
+                maxLength={200}
+                defaultValue={spec.vendor?.address}
+              />
             </label>
           </>
         )}
@@ -165,26 +271,40 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
           <>
             <label>
               ကုန်ပေးသွင်းသူ
-              <select required className={field} name="vendor" defaultValue={spec.selected}>
-                <option value="">ရွေးပါ</option>
-                {spec.vendors.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name}
-                  </option>
-                ))}
-              </select>
+              <span className="relative block">
+                <select required className={field + " appearance-none pr-10"} name="vendor" defaultValue={spec.selected}>
+                  <option value="">ရွေးပါ</option>
+                  {spec.vendors.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="pointer-events-none absolute right-3 top-1/2 size-5 -translate-y-1/2 text-ink-dim"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </span>
             </label>
             <label>
               အဝယ်ဘောင်ချာအမှတ်
-              <input className={field} name="reference" maxLength={80} />
+              <input className={field} name="reference" placeholder="ဥပမာ INV-001" maxLength={80} />
             </label>
             <Picker
               choices={spec.choices}
               onPick={(item) =>
                 setRows((prev) =>
                   prev.some((r) => r.itemId === item.itemId && r.variantId === item.variantId)
-                    ? prev.map((r) => (r.itemId === item.itemId && r.variantId === item.variantId ? { ...r, qty: r.qty + 1 } : r))
-                    : [...prev, { ...item, qty: 1, cost: 0 }]
+                    ? prev.map((r) =>
+                        r.itemId === item.itemId && r.variantId === item.variantId ? { ...r, qty: r.qty + 1 } : r,
+                      )
+                    : [...prev, { ...item, qty: 1, cost: 0 }],
                 )
               }
             />
@@ -224,7 +344,10 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
               </div>
             ))}
             <p className="text-ink-dim">ဝယ်ဈေးအသစ်ကို ပစ္စည်း၏ အရင်းဈေးအဖြစ် အမျိုးကွဲအားလုံးတွင် သုံးပါမည်။</p>
-            <strong>စုစုပေါင်း {m.amt(total)}</strong>
+            <div aria-live="polite" className="flex flex-wrap justify-between gap-1 rounded-2xl bg-[#f6f4f5] p-4 font-semibold">
+              <span>စုစုပေါင်း · {rows.length} မျိုး</span>
+              <strong className="num text-base leading-loose">{m.amt(total)}</strong>
+            </div>
             <label>
               ယခုပေးငွေ
               <MoneyText className={field} value={amount} onValue={setAmount} max={2000000000} />
@@ -232,7 +355,13 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
             <button type="button" className={secondary} onClick={() => setAmount(total)}>
               အပြည့်ပေးမယ်
             </button>
-            <strong>ပေးရန်ကျန် {m.amt(total - amount)}</strong>
+            {(total > 0 || amount > 0) && (
+              <div
+                className={`rounded-xl px-3 py-2 font-semibold ${amount > total ? "bg-pink-50 text-pink-700" : amount === total ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}
+              >
+                {amount > total ? "ပေးငွေ များနေပါတယ်" : amount === total ? "အပြည့်ပေးပြီး" : "ပေးရန်ကျန် " + m.amt(total - amount)}
+              </div>
+            )}
             {amount < total && (
               <label>
                 ပေးရမည့်ရက်
@@ -242,47 +371,56 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
           </>
         )}
         {spec.kind === "expense" && (
-          <label>
-            အမျိုးအစား
-            <select className={field} name="category">
-              {categories.map((c) => (
-                <option key={c}>{c}</option>
+          <fieldset className="min-w-0">
+            <legend className="mb-2 font-semibold">အမျိုးအစား</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {categories.map((c, i) => (
+                <label key={c} className="relative cursor-pointer">
+                  <input type="radio" className="peer sr-only" name="category" value={c} defaultChecked={i === 0} />
+                  <span className="flex min-h-12 items-center justify-center rounded-xl border border-black/10 px-2 py-2 text-center font-semibold peer-checked:bg-[#a8184c] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-pink-500">
+                    {c}
+                  </span>
+                </label>
               ))}
-            </select>
-          </label>
+            </div>
+          </fieldset>
         )}
-        {["expense", "settlement", "open", "close"].includes(spec.kind) && (
-          <label>
-            {spec.kind === "open" ? "အဖွင့် အမ်းငွေ" : spec.kind === "close" ? "လက်တွေ့ရှိငွေ" : "ငွေပမာဏ"} ({m.unit})
-            <MoneyText className={field} value={amount} max={2000000000} onValue={setAmount} />
-          </label>
+        {spec.kind === "open" || spec.kind === "close" ? (
+          <DrawerAmount amount={amount} setAmount={setAmount} target={spec.kind === "close" ? spec.expected : undefined} />
+        ) : (
+          (spec.kind === "expense" || spec.kind === "settlement") && (
+            <label>
+              ငွေပမာဏ ({m.unit})
+              <MoneyText className={field + " num text-right font-bold"} value={amount} max={2000000000} onValue={setAmount} />
+            </label>
+          )
         )}
         {spec.kind === "settlement" && (
           <button type="button" className={secondary} onClick={() => setAmount(spec.left)}>
             အပြည့်ဆပ်မယ် · {m.amt(spec.left)}
           </button>
         )}
-        {spec.kind === "close" && (
-          <strong>
-            {amount < spec.expected ? "လိုငွေ" : "ပိုငွေ"} {m.amt(Math.abs(amount - spec.expected))}
-          </strong>
-        )}
         {["expense", "purchase", "settlement"].includes(spec.kind) && (
-          <label>
-            ငွေပေးချေမှု
-            <select className={field} name="method">
-              {methods.map((c) => (
-                <option key={c} value={c}>
-                  {methodLabels[c]}
-                </option>
+          <fieldset className="min-w-0">
+            <legend className="mb-2 font-semibold">ငွေပေးချေမှု</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {methods.map((id, i) => (
+                <label key={id} className="relative cursor-pointer">
+                  <input type="radio" name="method" value={id} defaultChecked={i === 0} className="peer sr-only" />
+                  <span className="flex min-h-12 flex-wrap items-center justify-center gap-2 rounded-xl border border-black/10 px-1 py-2 font-semibold peer-checked:bg-[#a8184c] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-pink-500">
+                    <MethodMark id={id} size={22} />
+                    {methodLabel(id)}
+                  </span>
+                </label>
               ))}
-            </select>
-          </label>
+            </div>
+          </fieldset>
         )}
         {spec.kind !== "supplier" && spec.kind !== "open" && (
           <label>
             မှတ်ချက်
             <input
+              placeholder={spec.kind === "close" ? "စာရင်းကွာဟချက် သို့မဟုတ် လွှဲပြောင်းမှတ်ချက်" : undefined}
               name="note"
               className={field}
               maxLength={300}
@@ -305,7 +443,7 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
           disabled={pending}
         >
           {pending && <Spinner />}
-          {labels[spec.kind]}
+          {spec.kind === "supplier" && spec.vendor ? "ပြင်ဆင်ချက် သိမ်းမယ်" : labels[spec.kind]}
         </button>
       </fieldset>
     </form>
@@ -314,6 +452,34 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
 
 export function RefreshDrawer() {
   const router = useRouter();
-  const [pending,start] = useTransition();
-  return <button type="button" className={secondary+" mt-4 inline-flex items-center gap-2"} disabled={pending} aria-busy={pending} onClick={()=>start(()=>router.refresh())}>{pending&&<Spinner/>}စာရင်း ပြန်စစ်မယ်</button>;
+  const [pending, start] = useTransition();
+  return (
+    <button
+      type="button"
+      className={
+        "inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-pink-700 hover:bg-pink-50"
+      }
+      disabled={pending}
+      aria-busy={pending}
+      onClick={() => start(() => router.refresh())}
+    >
+      {pending ? (
+        <Spinner />
+      ) : (
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-4"
+        >
+          <path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6" />
+        </svg>
+      )}
+      ပြန်စစ်မယ်
+    </button>
+  );
 }
