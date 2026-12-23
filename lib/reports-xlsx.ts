@@ -398,12 +398,13 @@ export async function reportsWorkbook(data: Reports, m: Money, meta: XlsxMeta) {
         ...audit,
       ],
       ops.returns.map((e) => {
-        const items = e.lines.map((l) => l.name + " × " + l.qty + " " + l.unit);
+        const items = e.lines.map((l) => l.name + " × " + l.qty + " " + l.unit + (l.restock === false ? " (Stock မထည့်)" : ""));
+        const incoming = e.lines.filter(l => l.sourceLineId).length || 1;
         return [
           date(e.createdAt),
           e.reference,
-          items[0],
-          items[1] ?? "",
+          items.slice(0, incoming).join("၊ "),
+          items.slice(incoming).join("၊ "),
           w(Math.max(0, e.amount)),
           w(Math.max(0, -e.amount)),
           ...(c ? [w(e.profitDelta)] : []),

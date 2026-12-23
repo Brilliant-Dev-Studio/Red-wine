@@ -1,4 +1,5 @@
 "use server";
+import { findInvoices } from "./invoices";
 import { shopSettings } from "@/lib/shop-settings";
 import { requireShop, refreshShop } from "@/lib/session";
 import { OperationError, postOperation } from "@/lib/operations-store";
@@ -20,4 +21,11 @@ export async function submitEntry(data: RequestData) {
   }
   refreshShop();
   return "";
+}
+
+export async function suggestInvoices(text: string, shopId: string) {
+  const { shop } = await requireShop({ perm: "refund" });
+  if (shop.id !== shopId || typeof text !== "string") return [];
+  const rows = await findInvoices(shop.id, text.trim().slice(0,100).replace(/^#/, ""));
+  return rows.slice(0,6);
 }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { eq } from "drizzle-orm";
 import { db } from "../lib/db";
 import { user, shop, sale, saleItem, shift, catalogItem, itemVariant, payment, entry } from "../lib/db/schema";
-import { postOperation, cashTotals, outstanding, adjustments } from "../lib/operations-store";
+import { billLines, returnVersion, postOperation, cashTotals, outstanding, adjustments } from "../lib/operations-store";
 import { expected, refundable, type Operation } from "../lib/operations";
 import { operationReport, periodTotals, afterReturns, netFlow, netSales, paymentFlow } from "../lib/operations-report";
 import { todayYmd, startOf, addDays } from "../lib/date-range";
@@ -142,6 +142,31 @@ async function main() {
     assert.equal(next.total.settlements,480);
     assert.equal(next.suppliers[0].balance,0);
     assert.equal(next.shifts[0].counted,700);
+    // One settlement for multiple returned items, including one damaged item.
+    const mixedId = uuid(), tea = uuid(), juice = uuid(), key = uuid();
+    await db.insert(sale).values({id:mixedId,shopId,total:219,cost:90,discount:1,receiptNo:2});
+    await db.insert(saleItem).values([
+      {id:tea,shopId,saleId:mixedId,itemId,variantId,name:"tea",qty:1,unitFactor:2,price:100,cost:50},
+      {id:juice,shopId,saleId:mixedId,itemId:exchange,name:"juice",qty:1,price:120,cost:40},
+    ]);
+    const original = await billLines(db,shopId,mixedId);
+    const batch: Operation = {
+      kind:"refund",saleId:mixedId,version:returnVersion(original,1),difference:-21,
+      returns:[{lineId:tea,qty:1,previous:0,restock:true},{lineId:juice,qty:1,previous:0,restock:false}],
+      replacements:[{itemId:exchange,variantId:null,qty:2,price:120}],
+    };
+    await assert.rejects(run({...batch,returns:[batch.returns[0],batch.returns[0]]}));
+    await assert.rejects(run({...batch,difference:0}));
+    await assert.rejects(run({...batch,replacements:[{...batch.replacements[0],qty:3}],difference:-141}));
+    assert.equal(await stock(),18);
+    await run(batch,key,"kbzpay");
+    await assert.rejects(run(batch));
+    assert.equal(await stock(),20);
+    assert.equal((await db.select().from(catalogItem).where(eq(catalogItem.id,exchange)))[0].stock,0);
+    assert.deepEqual((await billLines(db,shopId,mixedId)).map(l=>l.previous),[1,1]);
+    const [record]=await db.select().from(entry).where(eq(entry.id,key));
+    assert.deepEqual([record.amount,record.profitDelta,record.cash,record.qty,record.lines.length],[-21,-9,0,2,3]);
+    console.log("PASS multi-item returns, damaged goods, net exchange, stale receipts and rollback");
     console.log("PASS report totals, payment methods, permissions, Yangon cutoff and overnight shifts");
     console.log(
       "PASS purchases, supplier debts, concurrency, shop isolation, rollback, duplicate protection, stock, refund, exchange, shifts, profit"

@@ -23,6 +23,9 @@ export const supplier = pgTable(
 );
 
 export type InvoiceLine = {
+  /** In a refund, identifies an incoming sale line. Older receipts used entry.lineId. */
+  sourceLineId?: string;
+  restock?: boolean;
   itemId: string;
   variantId: string | null;
   name: string;

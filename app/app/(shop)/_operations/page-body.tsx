@@ -1,13 +1,15 @@
+import { products } from "./products";
+import { Returns } from "./returns";
 import Link from "next/link";
-import { and, eq, desc, asc, gte, lt, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, desc, asc, gte, lt, inArray, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { supplier, entry, shift, sale, catalogItem, itemVariant } from "@/lib/db/schema";
+import { supplier, entry, shift } from "@/lib/db/schema";
 import { requireShop } from "@/lib/session";
 import { shopSettings, shopMoney } from "@/lib/shop-settings";
 import { startOf, addDays, todayYmd, parseRange, TZ } from "@/lib/date-range";
 import { DateRangePicker } from "@/app/_components/date-range-picker";
-import { expected, sections, methodLabels, type Section, type Choice, type FormSpec } from "@/lib/operations";
-import { billLines, cashTotals } from "@/lib/operations-store";
+import { expected, sections, methodLabels, type Section, type FormSpec } from "@/lib/operations";
+import { cashTotals } from "@/lib/operations-store";
 import { EntryForm, RefreshDrawer } from "./forms";
 
 const card = "min-w-0 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/5 sm:p-6";
@@ -19,33 +21,6 @@ const link =
 const date = (d: Date) => d.toLocaleString("en-GB", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" });
 const ref = (v: { id: string; reference: string }) => v.reference || v.id.slice(0, 8);
 const empty = <p className="py-5 text-center text-ink-dim">မှတ်တမ်း မရှိသေးပါ။</p>;
-export async function products(shopId: string) {
-  const rows = await db
-    .select({
-      item: {
-        id: catalogItem.id,
-        name: catalogItem.name,
-        unit: catalogItem.unit,
-        barcode: catalogItem.barcode,
-        price: catalogItem.price,
-      },
-      variant: itemVariant,
-    })
-    .from(catalogItem)
-    .leftJoin(itemVariant, and(eq(itemVariant.itemId, catalogItem.id), eq(itemVariant.shopId, shopId)))
-    .where(and(eq(catalogItem.shopId, shopId), eq(catalogItem.kind, "product")))
-    .orderBy(asc(catalogItem.name));
-  return rows.map(
-    ({ item, variant }): Choice => ({
-      itemId: item.id,
-      variantId: variant?.id ?? null,
-      name: item.name + (variant ? " · " + variant.values.join(" / ") : ""),
-      unit: item.unit,
-      barcode: variant?.barcode ?? item.barcode,
-      price: variant?.price ?? item.price,
-    })
-  );
-}
 type Query = Record<string, string | string[] | undefined>;
 export async function Operations({ section, query }: { section: Section; query: Query }) {
   const { shop, actor } = await requireShop(
@@ -227,98 +202,7 @@ export async function Operations({ section, query }: { section: Section; query: 
       </div>
     );
   } else if (section === "returns") {
-    const q = typeof query.receipt === "string" ? query.receipt.trim().replace(/^#/, "") : "";
-    const [bill] = q
-      ? await db
-          .select()
-          .from(sale)
-          .where(
-            and(eq(sale.shopId, shopId), or(eq(sale.id, q), /^\d{1,9}$/.test(q) ? eq(sale.receiptNo, Number(q)) : undefined))
-          )
-          .limit(1)
-      : [];
-    const lines = bill ? await billLines(db, shopId, bill.id) : [];
-    const history = await db
-      .select()
-      .from(entry)
-      .where(and(eq(entry.shopId, shopId), eq(entry.kind, "refund"), bill ? eq(entry.saleId, bill.id) : undefined))
-      .orderBy(desc(entry.createdAt))
-      .limit(100);
-    content = (
-      <div className={grid}>
-        <section className={card}>
-          <form className="mb-4 flex items-end gap-2">
-            <label className="min-w-0 flex-1">
-              ဘောင်ချာအမှတ်
-              <input
-                name="receipt"
-                className="mt-2 min-h-12 w-full rounded-xl border border-black/10 px-3 text-base"
-                defaultValue={q}
-                placeholder="#123"
-                required
-              />
-            </label>
-            <button className={link}>ရှာမယ်</button>
-          </form>
-          {q && !bill && <p>ဘောင်ချာ မတွေ့ပါ။</p>}
-          {bill && (
-            <>
-              <p className={title}>
-                #{bill.receiptNo ?? bill.id} · {amt(bill.total)}
-              </p>
-              <p>{date(bill.createdAt)}</p>
-              {bill.due > 0 ? (
-                <p className="text-red-700">အကြွေး {amt(bill.due)} အရင်ရှင်းပါ။</p>
-              ) : (
-                form(
-                  {
-                    kind: "refund",
-                    bill: {
-                      id: bill.id,
-                      discount: bill.discount,
-                      lines: lines.map(({ id, qty, name, unitName, price, previous, itemId }) => ({
-                        id,
-                        qty,
-                        name,
-                        unitName,
-                        price,
-                        previous,
-                        itemId,
-                      })),
-                    },
-                    choices: await products(shopId),
-                  },
-                  bill.id + ":" + lines.map((l) => l.previous).join(",")
-                )
-              )}
-            </>
-          )}
-        </section>
-        <section className={card}>
-          <h2 className={title}>{bill ? "ဤဘောင်ချာ၏ မှတ်တမ်း" : "နောက်ဆုံး ပြန်အပ်မှုများ"}</h2>
-          {bill && (
-            <Link className={link} href="/app/returns">
-              အားလုံးကြည့်မယ်
-            </Link>
-          )}
-          {!history.length && empty}
-          {history.map((r) => (
-            <article className={row} key={r.id}>
-              <strong>
-                #{r.reference} · {r.lines.map((l) => l.name + " × " + l.qty).join(" → ")}
-              </strong>
-              <p>
-                {r.amount < 0 ? "ထပ်လက်ခံငွေ" : "ပြန်အမ်းငွေ"} {amt(Math.abs(r.amount))} · {methodLabels[r.method]}
-              </p>
-              <p>{r.note}</p>
-              <p className="text-sm text-ink-dim">
-                {r.by} · {date(r.createdAt)}
-              </p>
-            </article>
-          ))}
-        </section>
-      </div>
-    );
+    content = <Returns shopId={shopId} methods={methods} currency={shopMoney(shop).code} query={query} range={range} />;
   } else {
     const [current] = await db
       .select()

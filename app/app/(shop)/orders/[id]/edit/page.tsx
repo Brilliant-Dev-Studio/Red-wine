@@ -9,7 +9,7 @@ import { requireShop } from "@/lib/session";
 import { shopSettings } from "@/lib/shop-settings";
 import { readOrder } from "@/lib/order-edit";
 import { canEditOrder } from "@/lib/permissions";
-import { products } from "../../../_operations/page-body";
+import { products } from "../../../_operations/products";
 import { Editor } from "./editor";
 
 type Props = { params: Promise<{ id: string }> };

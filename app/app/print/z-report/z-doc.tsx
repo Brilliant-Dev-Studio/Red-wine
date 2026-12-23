@@ -88,7 +88,7 @@ function sections(z: ZReport, m: Money): Section[] {
       id: r.id,
       title: "#" + r.reference + " · " + r.by,
       lines: [
-        ...r.lines.map((l, i) => ({ k: (i ? "လဲယူ · " : "ပြန်အပ် · ") + l.name + " × " + l.qty + " " + l.unit, v: "" })),
+        ...r.lines.map((l, i) => ({ k: (i && !l.sourceLineId ? "လဲယူ · " : l.restock === false ? "ပြန်အပ် (Stock မထည့်) · " : "ပြန်အပ် · ") + l.name + " × " + l.qty + " " + l.unit, v: "" })),
         { k: r.note, v: "", sub: true },
         { k: (r.amount < 0 ? "ထပ်ရ · " : "အမ်း · ") + methodLabel(r.method), v: m.fmt(Math.abs(r.amount)), bold: true },
       ],

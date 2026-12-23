@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { and, eq, asc, isNull, sql, gte, lt } from "drizzle-orm";
 import { db } from "./db";
 import {
@@ -65,6 +66,11 @@ export async function adjustments(shopId: string, range: DateRange) {
     );
   return r;
 }
+export function returnVersion(lines: Awaited<ReturnType<typeof billLines>>, discount: number) {
+  return createHash("sha256")
+    .update(JSON.stringify([lines, discount]))
+    .digest("hex");
+}
 export async function billLines(tx: Reader, shopId: string, saleId: string) {
   const lines = await tx
     .select()
@@ -72,10 +78,15 @@ export async function billLines(tx: Reader, shopId: string, saleId: string) {
     .where(and(eq(saleItem.shopId, shopId), eq(saleItem.saleId, saleId)))
     .orderBy(asc(saleItem.id));
   const history = await tx
-    .select({ lineId: entry.lineId, qty: entry.qty })
+    .select({ lineId: entry.lineId, qty: entry.qty, lines: entry.lines })
     .from(entry)
     .where(and(eq(entry.shopId, shopId), eq(entry.saleId, saleId)));
-  return lines.map((l) => ({ ...l, previous: history.reduce((n, h) => n + (h.lineId === l.id ? h.qty ?? 0 : 0), 0) }));
+  const counts = new Map<string, number>();
+  for (const h of history) {
+    if (h.lineId) counts.set(h.lineId, (counts.get(h.lineId) ?? 0) + (h.qty ?? 0));
+    else for (const l of h.lines) if (l.sourceLineId) counts.set(l.sourceLineId, (counts.get(l.sourceLineId) ?? 0) + l.qty);
+  }
+  return lines.map((l) => ({ ...l, previous: counts.get(l.id) ?? 0 }));
 }
 export async function outstanding(tx: Reader, shopId: string, invoiceId: string) {
   const [invoice] = await tx
@@ -250,25 +261,49 @@ export async function postOperation(shopId: string, actor: { id: string; name: s
           .for("update");
         check(bill && !bill.due, "အကြွေးကျန်သော ဘောင်ချာကို အရင်ရှင်းပါ။");
         const rows = await billLines(tx, shopId, bill.id);
-        const row = rows.find((r) => r.id === op.lineId);
-        check(row?.itemId && row.previous === op.previous, "ဘောင်ချာ ပြန်စစ်ပါ။");
-        const qty = number(op.qty, 1, row.qty - row.previous);
-        const refund = refundable(rows, bill.discount, row.id, row.previous, qty);
         const reference = String(bill.receiptNo ?? bill.id);
-        await move(
-          tx,
-          shopId,
-          row.itemId,
-          row.variantId,
-          qty * row.unitFactor,
-          "return",
-          "#" + reference,
-          by,
-          undefined,
-          bill.id
-        );
-        const lines: InvoiceLine[] = [
-          {
+        check(note, "ပြန်အပ်ရတဲ့ အကြောင်းရင်း ထည့်ပါ။");
+        const batch = "returns" in op;
+        if (batch) check(op.version === returnVersion(rows, bill.discount), "ဘေလ်ပြောင်းထားပါတယ်။ ပြန်ဖွင့်ပြီး စစ်ပါ။");
+        const incoming = batch ? op.returns : [{ lineId: op.lineId, qty: op.qty, previous: op.previous, restock: true }];
+        const outgoing = batch ? op.replacements : op.exchange ? [{ ...op.exchange, qty: op.qty }] : [];
+        check(Array.isArray(incoming) && incoming.length && incoming.length <= rows.length);
+        check(Array.isArray(outgoing) && outgoing.length <= 300);
+        const used = new Set<string>();
+        const lines: InvoiceLine[] = [];
+        let difference = 0,
+          profitDelta = 0,
+          count = 0;
+        for (const selected of incoming) {
+          const row = rows.find((r) => r.id === selected?.lineId);
+          check(row?.itemId && row.previous === selected.previous && !used.has(row.id), "ဘောင်ချာ ပြန်စစ်ပါ။");
+          used.add(row.id);
+          const qty = number(selected.qty, 1, row.qty - row.previous);
+          check(typeof selected.restock === "boolean");
+          const refund = refundable(rows, bill.discount, row.id, row.previous, qty);
+          if (selected.restock) {
+            await move(
+              tx,
+              shopId,
+              row.itemId,
+              row.variantId,
+              qty * row.unitFactor,
+              "return",
+              "#" + reference,
+              by,
+              undefined,
+              bill.id,
+            );
+          } else {
+            const [item] = await tx
+              .select({ kind: catalogItem.kind })
+              .from(catalogItem)
+              .where(and(eq(catalogItem.shopId, shopId), eq(catalogItem.id, row.itemId)));
+            check(item?.kind === "product");
+          }
+          lines.push({
+            sourceLineId: row.id,
+            restock: selected.restock,
             itemId: row.itemId,
             variantId: row.variantId,
             name: row.name,
@@ -276,43 +311,45 @@ export async function postOperation(shopId: string, actor: { id: string; name: s
             cost: row.cost,
             price: row.price,
             unit: row.unitName ?? "",
-          },
-        ];
-        let difference = refund,
-          profitDelta = row.cost * qty - refund;
-        if (op.exchange) {
+          });
+          count += qty;
+          difference += refund;
+          profitDelta += (selected.restock ? row.cost * qty : 0) - refund;
+        }
+        for (const swap of outgoing) {
+          const qty = number(swap?.qty, 1, 100000);
+          check(typeof swap.itemId === "string" && (swap.variantId === null || typeof swap.variantId === "string"));
           const out = await move(
             tx,
             shopId,
-            op.exchange.itemId,
-            op.exchange.variantId,
+            swap.itemId,
+            swap.variantId,
             -qty,
             "sale",
             "#" + reference + " လဲလှယ်",
             by,
             undefined,
-            bill.id
+            bill.id,
           );
+          check(!batch || out.price === swap.price, "လဲယူမယ့်ပစ္စည်း ဈေးပြောင်းထားပါတယ်။");
           lines.push(out);
           difference -= out.price * qty;
           profitDelta += (out.price - out.cost) * qty;
         }
         check(op.difference === difference, "ဈေးနှုန်း ပြောင်းထားပါတယ်။ ပြန်စစ်ပါ။");
-        await tx
-          .insert(entry)
-          .values({
-            ...data,
-            kind: "refund",
-            amount: number(difference, -2000000000),
-            paid: difference,
-            cash: cash(-difference),
-            profitDelta,
-            lines,
-            saleId: bill.id,
-            lineId: row.id,
-            reference,
-            qty,
-          });
+        await tx.insert(entry).values({
+          ...data,
+          kind: "refund",
+          amount: number(difference, -2000000000),
+          paid: difference,
+          cash: cash(-difference),
+          profitDelta: number(profitDelta, -2147483648, 2147483647),
+          lines,
+          saleId: bill.id,
+          lineId: incoming.length === 1 ? incoming[0].lineId : null,
+          reference,
+          qty: number(count, 1),
+        });
         break;
       }
       case "open":

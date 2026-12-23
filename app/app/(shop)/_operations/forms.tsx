@@ -3,7 +3,7 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { MoneyText, useMoney } from "@/app/_components/money";
 import { Spinner } from "@/app/_components/ui/spinner";
-import { categories, methodLabels, refundable, type Choice, type FormSpec, type Operation } from "@/lib/operations";
+import { categories, methodLabels, type Choice, type FormSpec, type Operation } from "@/lib/operations";
 import { submitEntry } from "./actions";
 
 const field =
@@ -13,7 +13,6 @@ const labels = {
   supplier: "ကုန်ပေးသွင်းသူ သိမ်းမယ်",
   purchase: "အဝယ်သိမ်းပြီး ကုန်ထည့်မယ်",
   settlement: "ငွေပေးချေမှု မှတ်မယ်",
-  refund: "ပြန်အပ်မှု အတည်ပြုမယ်",
   expense: "အသုံးစရိတ် သိမ်းမယ်",
   open: "ငွေစာရင်း ဖွင့်မယ်",
   close: "ငွေစာရင်း ပိတ်မယ်",
@@ -71,21 +70,12 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
   const router = useRouter();
   const [rows, setRows] = useState<(Choice & { qty: number; cost: number })[]>([]);
   const [amount, setAmount] = useState(0);
-  const [exchange, setExchange] = useState<Choice | null>(null);
-  const [swap, setSwap] = useState(false);
-  const [line, setLine] = useState("");
-  const [qty, setQty] = useState(1);
   const [pending, start] = useTransition();
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const requestId = useRef("");
   const locked = useRef(false);
   const total = rows.reduce((n, r) => n + r.qty * r.cost, 0);
-  const selected = spec.kind === "refund" ? spec.bill.lines.find((l) => l.id === line) : undefined;
-  const diff =
-    spec.kind === "refund" && selected && Number.isSafeInteger(qty) && qty >= 1 && qty <= selected.qty - selected.previous
-      ? refundable(spec.bill.lines, spec.bill.discount, line, selected.previous, qty) - (exchange?.price ?? 0) * qty
-      : 0;
   function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (locked.current) return;
@@ -120,16 +110,8 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
       case "close":
         op = { kind: "close", shiftId: spec.shiftId, expected: spec.expected, counted: amount };
         break;
-      case "refund":
-        if (!selected || (swap && !exchange)) return setError("ပစ္စည်း ရွေးပါ။");
-        op = { kind: "refund", saleId: spec.bill.id, lineId: line, previous: selected.previous, qty, exchange, difference: diff };
-        break;
     }
-    if (
-      (op.kind === "refund" || op.kind === "close") &&
-      !window.confirm(labels[op.kind] + " • " + m.amt(op.kind === "refund" ? diff : amount) + " ?")
-    )
-      return;
+    if (op.kind === "close" && !window.confirm(labels.close + " • " + m.amt(amount) + " ?")) return;
     locked.current = true;
     setStatus("");
     setError("");
@@ -152,10 +134,6 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
         if (op.kind !== "supplier" || !op.supplierId) form.reset();
         setAmount(0);
         setRows([]);
-        setQty(1);
-        setLine("");
-        setSwap(false);
-        setExchange(null);
         setStatus("သိမ်းပြီးပါပြီ။");
       } catch {
         setError("လိုင်းပြတ်သွားပါတယ်။ ထပ်မသိမ်းမီ စာရင်းကို စစ်ပါ။");
@@ -263,73 +241,6 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
             )}
           </>
         )}
-        {spec.kind === "refund" && (
-          <>
-            <label>
-              ပြန်အပ်မည့် ပစ္စည်း
-              <select
-                required
-                className={field}
-                value={line}
-                onChange={(e) => {
-                  setLine(e.target.value);
-                  setQty(1);
-                }}
-              >
-                <option value="">ရွေးပါ</option>
-                {spec.bill.lines.map((l) => (
-                  <option key={l.id} value={l.id} disabled={!l.itemId || l.qty <= l.previous}>
-                    {l.name} · {l.qty - l.previous} {l.unitName} ကျန်
-                  </option>
-                ))}
-              </select>
-            </label>
-            {selected && (
-              <>
-                <label>
-                  အရေအတွက်
-                  <input
-                    required
-                    className={field}
-                    type="number"
-                    min={1}
-                    max={selected.qty - selected.previous}
-                    value={qty || ""}
-                    onChange={(e) => setQty(Number(e.target.value))}
-                  />
-                </label>
-                <label className="flex min-h-11 items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={swap}
-                    onChange={(e) => {
-                      setSwap(e.target.checked);
-                      setExchange(null);
-                    }}
-                  />
-                  ပစ္စည်းလဲမယ်
-                </label>
-                {swap && (
-                  <>
-                    <Picker choices={spec.choices} onPick={setExchange} />
-                    {exchange && (
-                      <strong>
-                        {exchange.name} · {qty} {exchange.unit} × {m.amt(exchange.price)}
-                      </strong>
-                    )}
-                  </>
-                )}
-                <strong className="rounded-xl bg-pink-50 p-4 text-base text-pink-800">
-                  {diff < 0 ? "ထပ်လက်ခံရန်" : "ပြန်အမ်းရန်"} {m.amt(Math.abs(diff))}
-                </strong>
-                <p>
-                  လျှော့ဈေးကို အချိုးကျနုတ်ထားပြီး အပိုကြေး မပါပါ။ ပြန်အပ်ပစ္စည်းကို ကုန်လက်ကျန်သို့ ပြန်ထည့်ပါမည်။ ငွေလွှဲမှုကို
-                  သီးခြားဆောင်ရွက်ပါ။
-                </p>
-              </>
-            )}
-          </>
-        )}
         {spec.kind === "expense" && (
           <label>
             အမျိုးအစား
@@ -356,7 +267,7 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
             {amount < spec.expected ? "လိုငွေ" : "ပိုငွေ"} {m.amt(Math.abs(amount - spec.expected))}
           </strong>
         )}
-        {["expense", "purchase", "settlement", "refund"].includes(spec.kind) && (
+        {["expense", "purchase", "settlement"].includes(spec.kind) && (
           <label>
             ငွေပေးချေမှု
             <select className={field} name="method">
@@ -375,8 +286,6 @@ export function EntryForm({ shopId, methods, spec }: { shopId: string; methods: 
               name="note"
               className={field}
               maxLength={300}
-              required={spec.kind === "refund"}
-              placeholder={spec.kind === "refund" ? "ပြန်အပ်ရသည့် အကြောင်းရင်း" : ""}
             />
           </label>
         )}

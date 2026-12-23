@@ -11,6 +11,7 @@ export type Section = keyof typeof sections;
 export const categories = ["ဆိုင်ခန်းငှားခ", "လစာ", "မီး / ရေ", "သယ်ယူပို့ဆောင်ခ", "ကြော်ငြာ", "အထွေထွေ"];
 export const expected = (opening: number, t: DrawerTotals) => opening + t.sales + t.repay + t.refunds + t.expenses + t.purchases;
 export type Choice = {
+  stock?: number;
   itemId: string;
   variantId: string | null;
   name: string;
@@ -18,7 +19,10 @@ export type Choice = {
   price: number;
   barcode: string | null;
 };
+export type ReturnSelection = {lineId: string; qty: number; previous: number; restock: boolean};
+export type Replacement = Pick<Choice,"itemId"|"variantId"|"price"> & {qty: number};
 export type Operation =
+  | { kind: "refund"; saleId: string; returns: ReturnSelection[]; replacements: Replacement[]; difference: number; version: string }
   | { kind: "supplier"; name: string; phone: string; address: string; supplierId?: string }
   | {
       kind: "purchase";
@@ -78,6 +82,5 @@ export type FormSpec =
   | { kind: "supplier"; vendor?: Vendor }
   | { kind: "settlement"; invoiceId: string; left: number }
   | { kind: "purchase"; vendors: { id: string; name: string }[]; choices: Choice[]; selected: string }
-  | { kind: "refund"; bill: Bill; choices: Choice[] }
   | { kind: "expense" | "open" }
   | { kind: "close"; shiftId: string; expected: number };
