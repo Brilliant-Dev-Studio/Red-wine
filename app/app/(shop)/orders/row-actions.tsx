@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useLayoutEffect, useId, useRef, useState } from "react";
 
 const ICONS = {
+  edit: "M15 5l4 4M4 16L17 3a2.83 2.83 0 014 4L8 20l-5 1z",
   view: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
   print: "M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z",
   png: "M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
@@ -23,19 +24,42 @@ function Ico({ d, className = "h-[18px] w-[18px]" }: { d: string; className?: st
  * Per-order actions: Print right on the row (lg+), the rest behind "⋯".
  * Picture / PDF open the receipt page in a new tab, which saves the file itself.
  */
-export function RowActions({ id, no }: { id: string; no: string }) {
+export function RowActions({ id, no, canEdit }: { canEdit: boolean; id: string; no: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const menuId = useId();
 
-  useEffect(() => {
+  const menu = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
     if (!open) return;
+    const place = () => {
+      const panel = menu.current;
+      const rect = trigger.current?.getBoundingClientRect();
+      if (!panel || !rect) return;
+      const above = rect.top - (document.querySelector("header")?.getBoundingClientRect().bottom ?? 72) - 14;
+      const below = window.innerHeight - rect.bottom - 14;
+      const up = below < panel.scrollHeight && above > below;
+      panel.style.top = up ? "auto" : "calc(100% + 6px)";
+      panel.style.bottom = up ? "calc(100% + 6px)" : "auto";
+      panel.style.maxHeight = Math.max(0, up ? above : below) + "px";
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
     const off = (e: MouseEvent | TouchEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
     document.addEventListener("mousedown", off);
     document.addEventListener("touchstart", off);
     document.addEventListener("keydown", esc);
     return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
       document.removeEventListener("mousedown", off);
       document.removeEventListener("touchstart", off);
       document.removeEventListener("keydown", esc);
@@ -46,11 +70,12 @@ export function RowActions({ id, no }: { id: string; no: string }) {
   const iconBtn = "grid h-11 w-11 place-items-center rounded-full text-ink-dim ring-1 ring-black/[.08] bg-white transition-colors hover:text-pink-700 hover:ring-pink-200";
 
   return (
-    <div ref={box} className="relative z-10 flex items-center justify-end gap-1.5">
+    <div ref={box} className={`relative flex items-center justify-end gap-1.5 ${open ? "z-[25]" : "z-10"}`}>
       <a href={`/app/print/${id}?auto=1`} target="_blank" rel="noopener" title="Print" aria-label={`${no} Print ထုတ်မယ်`} className={`${iconBtn} hidden lg:grid`}>
         <Ico d={ICONS.print} />
       </a>
       <button
+        ref={trigger}
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
@@ -63,12 +88,18 @@ export function RowActions({ id, no }: { id: string; no: string }) {
         <Ico d={ICONS.more} className="h-5 w-5" />
       </button>
       {open ? (
-        <div id={menuId} role="menu" className="fade-in absolute right-0 top-[calc(100%+6px)] z-30 w-[15rem] rounded-2xl bg-white p-1.5 shadow-[0_18px_40px_-12px_rgba(20,16,18,.35)] ring-1 ring-black/[.08]">
+        <div ref={menu} id={menuId} role="menu" className="fade-in absolute right-0 max-w-[calc(100vw-4rem)] w-[15rem] overflow-y-auto overscroll-contain rounded-2xl bg-white p-1.5 shadow-[0_18px_40px_-12px_rgba(20,16,18,.35)] ring-1 ring-black/[.08]">
           <p className="num px-3 pb-1 pt-1.5 text-[12px] font-semibold text-ink-dim">ပြေစာ {no}</p>
           <Link role="menuitem" href={`/app/orders/${id}`} onClick={() => setOpen(false)} className={item}>
             <Ico d={ICONS.view} />
             အသေးစိတ် ကြည့်မယ်
           </Link>
+          {canEdit && (
+            <Link role="menuitem" href={`/app/orders/${id}/edit`} onClick={() => setOpen(false)} className={item}>
+              <Ico d={ICONS.edit} />
+              အော်ဒါ ပြင်မယ်
+            </Link>
+          )}
           <a role="menuitem" href={`/app/print/${id}?auto=1`} target="_blank" rel="noopener" onClick={() => setOpen(false)} className={item}>
             <Ico d={ICONS.print} />
             Print ထုတ်မယ်

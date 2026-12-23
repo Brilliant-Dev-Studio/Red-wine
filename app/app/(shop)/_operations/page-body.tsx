@@ -19,7 +19,7 @@ const link =
 const date = (d: Date) => d.toLocaleString("en-GB", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" });
 const ref = (v: { id: string; reference: string }) => v.reference || v.id.slice(0, 8);
 const empty = <p className="py-5 text-center text-ink-dim">မှတ်တမ်း မရှိသေးပါ။</p>;
-async function products(shopId: string) {
+export async function products(shopId: string) {
   const rows = await db
     .select({
       item: {

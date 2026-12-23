@@ -18,7 +18,7 @@ const labels = {
   open: "ငွေစာရင်း ဖွင့်မယ်",
   close: "ငွေစာရင်း ပိတ်မယ်",
 };
-function Picker({ choices, onPick }: { choices: Choice[]; onPick: (item: Choice) => void }) {
+export function Picker({ choices, onPick }: { choices: Choice[]; onPick: (item: Choice) => void }) {
   const [q, set] = useState("");
   const matches = choices
     .filter((c) => [c.name, c.barcode].some((v) => v?.toLowerCase().includes(q.trim().toLowerCase())))

@@ -89,7 +89,7 @@ export async function outstanding(tx: Reader, shopId: string, invoiceId: string)
     .where(and(eq(entry.shopId, shopId), eq(entry.invoiceId, invoiceId)));
   return { invoice, left: invoice.amount - invoice.paid - paid.reduce((sum, p) => sum + p.paid, 0) };
 }
-async function move(
+export async function move(
   tx: Tx,
   shopId: string,
   itemId: string,

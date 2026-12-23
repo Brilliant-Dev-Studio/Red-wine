@@ -1,3 +1,4 @@
+import { canEditOrder } from "@/lib/permissions";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -65,6 +66,7 @@ async function OrderData({ params }: { params: Promise<{ id: string }> }) {
             </p>
           </div>
           <div className="flex flex-wrap gap-2 max-sm:w-full [&>a]:max-sm:flex-1 [&>a]:max-sm:justify-center">
+            {canEditOrder(actor.perms) && <Link href={`/app/orders/${s.id}/edit`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-pink-50 px-4 text-sm font-semibold text-pink-700">အော်ဒါ ပြင်မယ်</Link>}
             {has(actor, "refund") && <Link href={`/app/returns?receipt=${s.receiptNo ?? s.id}`} className="inline-flex min-h-11 items-center rounded-full bg-pink-50 px-4 text-sm font-semibold text-pink-700">ပြန်အပ် / လဲလှယ်</Link>}
             {!send ? (
               <Link href={`/app/deliveries?new=${s.id}`} className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold ring-1 ring-black/10 hover:bg-[#f4f1f2]">

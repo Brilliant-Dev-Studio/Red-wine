@@ -3,6 +3,7 @@ import { db } from "./db";
 import { auditLog } from "./db/schema";
 
 export const AUDIT_ACTIONS = {
+  "order.edited": "အော်ဒါ ပြင်ခဲ့တယ်",
   "shop.created": "ဆိုင် ဖွင့်ပေးခဲ့တယ်",
   "shop.branch_added": "ဆိုင်ခွဲ ဖွင့်ပေးခဲ့တယ်",
   "shop.updated": "ဆိုင်အချက်အလက် ပြင်ခဲ့တယ်",

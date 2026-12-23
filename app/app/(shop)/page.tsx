@@ -82,26 +82,6 @@ async function Home({ searchParams }: { searchParams: PageProps<"/app">["searchP
         </div>
         <BalanceToggle />
       </div>
-      <nav aria-label="အမြန်လုပ်ဆောင်ရန်" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
-        {actions.map(([href, label], i) => (
-          <Link key={href} href={href} className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-2 text-[14px] font-semibold leading-loose sm:flex-1 sm:px-3 ${i === 0 ? "bg-gradient-to-r from-pink-600 to-pink-700 text-white shadow-md shadow-pink-600/15" : "bg-white text-pink-800 ring-1 ring-black/[.06] hover:bg-pink-50"}`}>
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d={SHOP_NAV.find(n => n[1] === href.split("?")[0])?.[2]} />
-            </svg>
-            <span className="whitespace-nowrap">{label}</span>
-          </Link>
-        ))}
-      </nav>
-      {alerts.some(([n]) => n) && (
-        <aside aria-label="သတိပေးချက်များ" className="flex flex-wrap items-center gap-x-3 rounded-2xl bg-amber-50 px-3 py-1 text-[13px] font-semibold leading-loose text-amber-950 ring-1 ring-amber-200">
-          <span className="flex min-h-11 items-center gap-2"><WarnIcon />သတိပြုရန်</span>
-          {alerts.map(([n, label, href]) => n ? (
-            <Link key={label} href={href} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1 hover:underline">
-              {label}<span className="num rounded-full bg-amber-100 px-2 text-amber-900">{n}</span> ↗
-            </Link>
-          ) : null)}
-        </aside>
-      )}
       <div className="[&_[role=tablist]]:max-sm:w-full [&_[role=tab]]:max-sm:flex-1 [&_[role=tab]]:max-sm:justify-center [&_[role=tab]]:max-sm:px-1">
         <DateRangePicker value={range} />
       </div>
@@ -168,6 +148,28 @@ async function Home({ searchParams }: { searchParams: PageProps<"/app">["searchP
           <Kpi icon="credit-card" tint="bg-violet-50" label="ရရန်ကျန်" value={m.fmt(d.creditTotal)} unit={m.unit} />
         </>}
       </div>
+      </Financial>
+      <nav aria-label="အမြန်လုပ်ဆောင်ရန်" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+        {actions.map(([href, label], i) => (
+          <Link key={href} href={href} className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-2 text-[14px] font-semibold leading-loose sm:flex-1 sm:px-3 ${i === 0 ? "bg-gradient-to-r from-pink-600 to-pink-700 text-white shadow-md shadow-pink-600/15" : "bg-white text-pink-800 ring-1 ring-black/[.06] hover:bg-pink-50"}`}>
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={SHOP_NAV.find(n => n[1] === href.split("?")[0])?.[2]} />
+            </svg>
+            <span className="whitespace-nowrap">{label}</span>
+          </Link>
+        ))}
+      </nav>
+      {alerts.some(([n]) => n) && (
+        <aside aria-label="သတိပေးချက်များ" className="flex flex-wrap items-center gap-x-3 rounded-2xl bg-amber-50 px-3 py-1 text-[13px] font-semibold leading-loose text-amber-950 ring-1 ring-amber-200">
+          <span className="flex min-h-11 items-center gap-2"><WarnIcon />သတိပြုရန်</span>
+          {alerts.map(([n, label, href]) => n ? (
+            <Link key={label} href={href} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1 hover:underline">
+              {label}<span className="num rounded-full bg-amber-100 px-2 text-amber-900">{n}</span> ↗
+            </Link>
+          ) : null)}
+        </aside>
+      )}
+      <Financial>
       {held.length ? (
         <Link
           href="/app/orders"

@@ -1,3 +1,4 @@
+import { canEditOrder } from "@/lib/permissions";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -106,7 +107,7 @@ async function OrdersData({ searchParams }: { searchParams: Promise<SP> }) {
           <ol className="divide-y divide-black/[.05]">
             {rows.map((r) => (
               <li key={r.id}>
-                <Row r={r} multiDay={multiDay} m={m} />
+                <Row canEdit={canEditOrder(actor.perms)} r={r} multiDay={multiDay} m={m} />
               </li>
             ))}
           </ol>
@@ -124,7 +125,7 @@ const day = (d: Date) => d.toLocaleDateString("en-GB", { timeZone: "Asia/Yangon"
 /** Row grid: phone = thumb | who | total | ⋯ ; md adds status ; xl adds receipt and payment columns. */
 const COLS = "md:grid-cols-[3.25rem_minmax(0,1fr)_7.5rem_7rem_2.75rem] lg:grid-cols-[3.25rem_minmax(0,1fr)_7.5rem_7rem_6.25rem] xl:grid-cols-[3.25rem_minmax(0,1fr)_8rem_6.5rem_7.5rem_7rem_6.25rem]";
 
-function Row({ r, multiDay, m }: { r: OrderRow; multiDay: boolean; m: Money }) {
+function Row({ r, multiDay, m, canEdit }: { canEdit: boolean; r: OrderRow; multiDay: boolean; m: Money }) {
   const no = r.receiptNo ? `#${String(r.receiptNo).padStart(5, "0")}` : "—";
   const who = r.customer ?? "ဧည့်သည်";
   const when = `${multiDay ? `${day(r.at)}, ` : ""}${clock(r.at)}`;
@@ -175,7 +176,7 @@ function Row({ r, multiDay, m }: { r: OrderRow; multiDay: boolean; m: Money }) {
         <Status due={r.due} m={m} />
       </span>
 
-      <RowActions id={r.id} no={no} />
+      <RowActions canEdit={canEdit} id={r.id} no={no} />
     </div>
   );
 }
