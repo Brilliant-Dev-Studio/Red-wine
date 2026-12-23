@@ -1,12 +1,17 @@
 import { parseRange } from "@/lib/date-range";
 import { json, section } from "@/lib/mobile";
-import { getShopDashboard } from "@/lib/shop-dashboard-data";
+import { dashboardFinance } from "@/lib/dashboard-finance";
 
 export async function GET(request: Request) {
   const ctx = await section(request, "reports");
   if (ctx instanceof Response) return ctx;
   const range = parseRange(Object.fromEntries(new URL(request.url).searchParams));
+  const show = ctx.actor.perms.viewCost;
   const {
+    ops,
+    overdueVendors,
+    dueToday,
+    flow,
     totals,
     stock,
     top,
@@ -21,11 +26,30 @@ export async function GET(request: Request) {
     lowStock,
     debtorCount,
     overdueCount,
-  } = await getShopDashboard(ctx.shop.id, range);
-  const show = ctx.actor.perms.viewCost;
+  } = await dashboardFinance(
+    ctx.shop.id,
+    range,
+    { owner: ctx.actor.kind === "owner", actorId: ctx.actor.id, refund: ctx.actor.perms.refund },
+    show
+  );
   return json({
     range,
-    summary: { revenue: totals.revenue, orders: totals.orders, profit: show ? totals.profit : undefined, due: creditTotal },
+    overdueVendors,
+    dueToday,
+    finance: {
+      refunds: ops.total.refunds,
+      extra: ops.total.extra,
+      expenses: show ? ops.total.expenses : undefined,
+      ...(ctx.actor.kind === "owner"
+        ? { purchases: ops.total.purchases, paid: ops.total.paid + ops.total.settlements, net: flow.net }
+        : {}),
+    },
+    summary: {
+      revenue: totals.revenue,
+      orders: totals.orders,
+      profit: show ? totals.profit : undefined,
+      due: creditTotal,
+    },
     low: stock.low,
     payments,
     hours,

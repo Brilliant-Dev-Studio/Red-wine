@@ -1,3 +1,4 @@
+import { webReports } from "@/lib/web-reports";
 import { shopMoney } from "@/lib/shop-settings";
 import { parseRange, presetLabel } from "@/lib/date-range";
 import { json, section } from "@/lib/mobile";
@@ -9,6 +10,31 @@ export async function GET(request: Request) {
   if (ctx instanceof Response) return ctx;
   const params = Object.fromEntries(new URL(request.url).searchParams);
   const range = parseRange(params.range || params.from ? params : { range: "month" });
+  if (params.format !== "xlsx") {
+    const owner = ctx.actor.kind === "owner",
+      showCost = ctx.actor.perms.viewCost;
+    const { data, ops, family, finance } = await webReports(
+      ctx.shop.id,
+      owner ? (await familyOf(ctx.shop)).filter((x) => !x.suspended) : [],
+      range,
+      { owner, actorId: ctx.actor.id, refund: ctx.actor.perms.refund },
+      showCost
+    );
+    return json({
+      ...data,
+      range,
+      showCost,
+      branches: family,
+      finance: {
+        refunds: ops.total.refunds,
+        extra: ops.total.extra,
+        expenses: showCost ? ops.total.expenses : undefined,
+        ...(owner
+          ? { purchases: ops.total.purchases, paid: ops.total.paid + ops.total.settlements, net: finance.flow.net }
+          : {}),
+      },
+    });
+  }
   const [data, branches] = await Promise.all([
     getReports(ctx.shop.id, range),
     ctx.actor.kind === "owner"
