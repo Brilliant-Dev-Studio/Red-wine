@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { unstable_isUnrecognizedActionError, unstable_rethrow, useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Spinner } from "@/app/_components/ui/spinner";
 import { BUSINESS_TYPES } from "@/lib/db/shop-schema";
@@ -10,6 +10,29 @@ import { InvoiceSheet } from "../billing/billing-client";
 import { createShop, type CreateShopResult } from "./actions";
 
 type Opened = { id: string; name: string };
+
+/**
+ * createShop, but a request that never completes (connection dropped, timeout,
+ * page older than the current deployment) becomes a form error. Unhandled, it
+ * would replace the whole page with Next's "This page couldn't load".
+ */
+async function submitShop(prev: CreateShopResult | null, form: FormData): Promise<CreateShopResult> {
+  try {
+    return await createShop(prev, form);
+  } catch (err) {
+    unstable_rethrow(err); // redirects from requireAdmin()
+    const values: Record<string, string> = {};
+    for (const key of ["name", "ownerName", "email", "phone", "businessType", "startAs"]) values[key] = String(form.get(key) ?? "");
+    return {
+      ok: false,
+      values,
+      error: unstable_isUnrecognizedActionError(err)
+        ? "စနစ်ကို အသစ်တင်ထားပါတယ်။ ဒီစာမျက်နှာကို reload လုပ်ပြီး ပြန်ဖွင့်ပါ။"
+        : // The server may have finished before the reply was lost.
+          "Server နဲ့ ဆက်သွယ်မှု ပြတ်သွားပါတယ်။ ဆိုင်စာရင်းကို reload လုပ်ကြည့်ပြီး ဆိုင် မရှိသေးမှ ပြန်ဖွင့်ပါ။",
+    };
+  }
+}
 
 const typeIcon: Record<(typeof BUSINESS_TYPES)[number], string> = {
   retail: "M3 4h2l2.2 10.5a1.5 1.5 0 001.5 1.2h8.6a1.5 1.5 0 001.5-1.1L21 8H6.2M9 20h.01M17 20h.01",
@@ -53,7 +76,7 @@ export function NewShopButton({ prices }: { prices?: PackagePrices }) {
 
 function NewShopSheet({ onClose, onInvoice }: { onClose: () => void; onInvoice?: (s: Opened) => void }) {
   const router = useRouter();
-  const [state, action, pending] = useActionState<CreateShopResult | null, FormData>(createShop, null);
+  const [state, action, pending] = useActionState<CreateShopResult | null, FormData>(submitShop, null);
   const firstField = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
