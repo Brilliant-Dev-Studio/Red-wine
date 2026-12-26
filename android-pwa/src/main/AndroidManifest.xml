@@ -22,6 +22,15 @@
             </intent-filter>
         </activity>
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+        <!-- Browser Helper toggles this component on every launch, even without shortcut support. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+            android:enabled="false" android:exported="false" android:excludeFromRecents="true">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
+                android:value="https://www.easy-pos-system.com/" />
+        </activity>
+        <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity"
+            android:exported="false" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay" />
         <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
             android:exported="true" android:alwaysRetainTaskState="true">
             <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://www.easy-pos-system.com/app" />
