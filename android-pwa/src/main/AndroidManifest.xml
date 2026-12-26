@@ -1,11 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <application android:label="EasyPOS" android:icon="@mipmap/ic_launcher"
         android:allowBackup="false" android:usesCleartextTraffic="false"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/EasyPOSTheme">
         <service android:name=".ReceiptService" android:label="EasyPOS Bluetooth"
             android:exported="true" android:permission="android.permission.BIND_PRINT_SERVICE">
             <intent-filter>
@@ -21,21 +22,10 @@
                 <data android:scheme="easyposprinter" android:host="setup" />
             </intent-filter>
         </activity>
-        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
-        <!-- Browser Helper toggles this component on every launch, even without shortcut support. -->
-        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
-            android:enabled="false" android:exported="false" android:excludeFromRecents="true">
-            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
-                android:value="https://www.easy-pos-system.com/" />
-        </activity>
-        <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity"
-            android:exported="false" android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.NoDisplay" />
-        <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
-            android:exported="true" android:alwaysRetainTaskState="true">
-            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://www.easy-pos-system.com/app" />
-            <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/brand" />
-            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/brand" />
+        <activity android:name=".ShopActivity" android:exported="true"
+            android:enableOnBackInvokedCallback="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

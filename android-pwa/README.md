@@ -1,6 +1,6 @@
 # EasyPOS Android download
 
-The launcher opens https://www.easy-pos-system.com/app as a Trusted Web Activity. A supporting browser checks the website's /.well-known/assetlinks.json against the installed package and signing certificate. Browser controls can appear if verification fails. Sales require internet access.
+The APK opens https://www.easy-pos-system.com/app in Android System WebView. Only the EasyPOS HTTPS origin receives the main-frame print and export bridge. External links open separately. On upgrade from the Chrome launcher, sign in again. Keep Android System WebView updated for printing and file exports. Sales require internet access.
 
 ## Release
 
@@ -19,4 +19,4 @@ Pair a Classic SPP ESC/POS printer in Android Settings. In EasyPOS, open Printer
 
 The print service receives system PDF jobs and serializes them. It does not accept print bytes from deep links. Only connection establishment retries automatically. Check the paper before manually retrying a failed job.
 
-Run Gradle testDebugUnitTest and lintRelease before signing. On hardware check both widths, Myanmar text, long receipts, disabled Bluetooth, cancellation and reconnection. Update the APK link in app/download/page.tsx and the shop printer guide for each new version.
+Run Gradle testDebugUnitTest and lintRelease before signing. On hardware check both widths, Myanmar text, long receipts, disabled Bluetooth, cancellation and reconnection. Update the APK link in app/download/page.tsx for each new version.

@@ -1,5 +1,8 @@
 <resources>
-    <color name="brand">#C2164F</color>
     <color name="launcher_background">#40001F</color>
-    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://www.easy-pos-system.com\"}}]</string>
+    <style name="EasyPOSTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#F9F6F8</item>
+        <item name="android:colorAccent">#C2164F</item>
+    </style>
 </resources>

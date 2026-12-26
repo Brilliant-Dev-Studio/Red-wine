@@ -66,25 +66,28 @@ export function PrinterGuide({ paper: shopPaper }: { paper: TestPaper }) {
         <p className="mt-0.5 text-[14px] leading-[1.6] text-ink-dim">ခလုတ် နှိပ်ပြီး စာရွက် ထွက်လား ကြည့်ပါ</p>
 
         {android && (
-          <div className="mt-5 rounded-2xl bg-pink-50 p-4 text-left text-sm leading-loose text-pink-950">
-            <h2 className="font-semibold">Bluetooth Printer · Android</h2>
-            <p className="mt-1">
-              EasyPOS APK 1.1.0 နှင့်အထက် လိုပါတယ်။ Bluetooth Settings မှာ printer ကို Pair လုပ်ပြီး
-              အောက်က ခလုတ်နဲ့ ရွေးပါ။ Printing Settings မှာ EasyPOS Bluetooth ကို ဖွင့်ပါ။
-            </p>
+          <section className="mt-5 rounded-2xl bg-pink-50 p-4 text-left text-sm leading-loose text-pink-950">
+            <h2 className="text-base font-semibold leading-loose">Bluetooth ဘောင်ချာစက် ချိတ်မယ်</h2>
+            <ol className="mt-2 space-y-2">
+              {[
+                "စက်ကို မီးဖွင့်ပြီး စက္ကူထည့်ပါ။",
+                "အောက်က ခလုတ်ကို နှိပ်ပြီး ဖုန်းနဲ့ ချိတ်ထားတဲ့ စက်ကို ရွေးပါ။",
+                "EasyPOS Bluetooth ကို ဖွင့်ပြီး ဒီနေရာကို ပြန်လာပါ။",
+              ].map((step, index) => (
+                <li key={step} className="flex items-start gap-3">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white font-semibold text-pink-800">{index + 1}</span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
             <a
-              className="btn-primary mt-3 flex min-h-12 items-center justify-center rounded-xl px-3 py-2 text-center"
+              className="btn-primary mt-4 flex min-h-12 items-center justify-center rounded-xl px-3 py-2 text-center"
               href="intent://setup#Intent;scheme=easyposprinter;package=com.brilliantdevstudio.easypos.pwa;end"
             >
-              Bluetooth Printer ချိတ်မယ်
+              Bluetooth စက် ရွေးမယ်
             </a>
-            <p className="mt-3">
-              ပြီးရင် Test Print နှိပ်ပြီး EasyPOS printer ကို ရွေးပါ။ ဒီနေရာနဲ့ Print စာမျက်နှာ နှစ်ခုလုံးမှာ 58mm သို့မဟုတ် 80mm တူအောင် ရွေးပါ။
-            </p>
-            <a href="/downloads/EasyPOS-1.1.2.apk" download className="inline-flex min-h-11 items-center font-semibold underline">
-              EasyPOS APK ဒေါင်းလုဒ်လုပ်မယ်
-            </a>
-          </div>
+            <p className="mt-3">စမ်းထုတ်တဲ့အခါ ဒီမှာနဲ့ Print စာမျက်နှာမှာ စက္ကူအရွယ် 58mm သို့မဟုတ် 80mm တူအောင် ရွေးပါ။</p>
+          </section>
         )}
 
         <div role="radiogroup" aria-label="စက္ကူ အရွယ်" className="mx-auto mt-5 grid max-w-xs grid-cols-3 gap-1 rounded-2xl bg-[#f4f1f2] p-1">

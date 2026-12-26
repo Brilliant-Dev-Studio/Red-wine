@@ -12,11 +12,11 @@ file="EasyPOS-$version.apk"
   --ks-pass "file:$keys/store.pass" --v4-signing-enabled false \
   --out "build/$file" "$apk/EasyPOS-release-unsigned.apk"
 "$tools/apksigner" verify --verbose --print-certs "build/$file" > build/certs.txt
-# Check the merged release manifest, including the activities used indirectly by Browser Helper.
+# Check the merged release manifest, including the shop and printer entry points.
 "$tools/aapt" dump xmltree "build/$file" AndroidManifest.xml > build/release-manifest.txt
-for activity in LauncherActivity ManageDataLauncherActivity FocusActivity; do
-  grep -Fq "android:name(0x01010003)=\"com.google.androidbrowserhelper.trusted.$activity\"" build/release-manifest.txt || {
-    echo "Missing browser activity: $activity" >&2
+for activity in ShopActivity PrinterSetup ReceiptService; do
+  grep -Fq "android:name(0x01010003)=\"com.brilliantdevstudio.easypos.pwa.$activity\"" build/release-manifest.txt || {
+    echo "Missing Android component: $activity" >&2
     exit 1
   }
 done
