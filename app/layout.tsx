@@ -30,15 +30,15 @@ export const viewport: Viewport = { themeColor: "#c2164f" };
 export const metadata: Metadata = {
   applicationName: "EasyPOS",
   appleWebApp: { capable: true, title: "EasyPOS", statusBarStyle: "default" },
-  title: "EasyPOS — လက်လီဆိုင် နဲ့ အွန်လိုင်းရှော့ပ်အတွက် POS",
-  description:
-    "လက်လီဆိုင် နဲ့ အွန်လိုင်းရှော့ပ်တွေအတွက် POS — အရောင်း၊ အွန်လိုင်း အော်ဒါ၊ stock၊ ဝန်ထမ်း တစ်နေရာတည်းမှာ။",
+  title: "EasyPOS",
+  // Only the public pages in the sitemap opt into indexing.
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="my"
       suppressHydrationWarning
       className={`${archivo.variable} ${poppins.variable} ${myanmar.variable} h-full antialiased`}
     >

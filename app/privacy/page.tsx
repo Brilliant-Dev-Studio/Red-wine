@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-seo";
 import type { ReactNode } from "react";
 import { SiteFooter, SiteHeader } from "@/app/_components/landing/site-chrome";
 import { Icon3D, type Icon3DName } from "@/app/_components/ui/icon-3d";
@@ -19,10 +19,11 @@ const CONTACT = {
   phone: "09 XXX XXX XXX", // TODO(legal): real support phone / Viber
 };
 
-export const metadata: Metadata = {
-  title: `ကိုယ်ရေး အချက်အလက် မူဝါဒ — ${BRAND}`,
-  description: `${BRAND} က ဆိုင်ပိုင်ရှင်၊ ဝန်ထမ်းနဲ့ ဖောက်သည်တွေရဲ့ အချက်အလက်ကို ဘယ်လို သိမ်း၊ သုံး၊ ကာကွယ်လဲ။`,
-};
+export const metadata = publicMetadata(
+  "/privacy",
+  `ကိုယ်ရေး အချက်အလက် မူဝါဒ — ${BRAND}`,
+  `${BRAND} က ဆိုင်ပိုင်ရှင်၊ ဝန်ထမ်းနဲ့ ဖောက်သည်တွေရဲ့ အချက်အလက်ကို ဘယ်လို သိမ်း၊ သုံး၊ ကာကွယ်လဲ။`,
+);
 
 const SECTIONS = [
   { id: "who", title: "ဒီမူဝါဒက ဘယ်သူ့အတွက်လဲ" },

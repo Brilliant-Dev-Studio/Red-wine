@@ -1,3 +1,4 @@
+import { logo, origin, publicMetadata } from "@/lib/public-seo";
 import { getPackagePrices } from "@/lib/package-price";
 import { fmtMMK, PACKAGE_NAME, PERIODS, perMonth, periodLabel, STANDARD_PERIOD, STAFF_LIMITS } from "@/lib/pricing";
 import Image from "next/image";
@@ -6,6 +7,32 @@ import type { ReactNode } from "react";
 import { DownloadButtons } from "./_components/landing/download-buttons";
 import { payApps, SiteFooter, SiteHeader } from "./_components/landing/site-chrome";
 import { DevicesArt, PrinterArt, SegmentPreview } from "./_components/landing/mocks";
+
+const description = "EasyPOS နဲ့ ဆိုင်အရောင်း၊ Facebook အော်ဒါ၊ ကုန်လက်ကျန်နဲ့ အမြတ်အစွန်းကို တစ်နေရာတည်းမှာ စီမံပါ။ ဖုန်း၊ တက်ဘလက်နဲ့ ကွန်ပျူတာမှာ ၁၄ ရက် အခမဲ့ စမ်းသုံးနိုင်ပါတယ်။";
+
+export const metadata = publicMetadata(
+  "/",
+  "EasyPOS Myanmar | လက်လီဆိုင်နဲ့ အွန်လိုင်းရှော့ပ်အတွက် POS စနစ်",
+  description,
+);
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": origin + "/#website", name: "EasyPOS", alternateName: "EasyPOS Myanmar", url: origin + "/", inLanguage: "my" },
+    {
+      "@type": "WebApplication",
+      name: "EasyPOS",
+      url: origin + "/",
+      description,
+      image: logo,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Android, iOS, Windows, macOS",
+      installUrl: origin + "/download",
+      inLanguage: "my",
+    },
+  ],
+};
 
 /* ---------- small pieces ---------- */
 
@@ -256,6 +283,7 @@ export default async function Home() {
   const baseMonthly = perMonth(prices[PERIODS[0]], PERIODS[0]);
   return (
     <div className="lp flex flex-1 flex-col bg-[#faf8f6] text-pink-950">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <SiteHeader />
 
       <main className="flex-1">

@@ -1,14 +1,15 @@
 import { BrandMark } from "../_components/logo";
 import Link from "next/link";
 import Image from "next/image";
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-seo";
 import { PhoneMock } from "../_components/landing/mocks";
 import { SiteHeader, SiteFooter } from "../_components/landing/site-chrome";
 
-export const metadata: Metadata = {
-  title: "Download EasyPOS · Android, iPhone & iPad",
-  description: "Android APK ဒေါင်းလုဒ်လုပ်ပါ။ iPhone နဲ့ iPad မှာ EasyPOS ကို Home Screen ပေါ် ထည့်သုံးပါ။",
-};
+export const metadata = publicMetadata(
+  "/download",
+  "EasyPOS App Download | Android APK နဲ့ iPhone၊ iPad အတွက် ထည့်သွင်းနည်း",
+  "EasyPOS Android APK ကို ဒေါင်းလုဒ်လုပ်ပြီး Bluetooth ဘောင်ချာပရင်တာ ချိတ်နည်းကို ကြည့်ပါ။ iPhone နဲ့ iPad မှာ Safari ကနေ Home Screen ပေါ် ထည့်သုံးနိုင်ပါတယ်။",
+);
 
 export default function DownloadPage() {
   return (
