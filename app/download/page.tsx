@@ -9,21 +9,6 @@ export const metadata: Metadata = {
   description: "Android APK ဒေါင်းလုဒ်လုပ်ပါ။ iPhone နဲ့ iPad မှာ EasyPOS ကို Home Screen ပေါ် ထည့်သုံးပါ။",
 };
 
-function Platform({ apple = false }: { apple?: boolean }) {
-  return (
-    <svg className="size-8 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      {apple ? (
-        <path d="M17 1c0 2.7-2.2 5-4.9 5 .1-2.6 2.3-4.8 4.9-5Zm3.9 7.4a5 5 0 0 0 .6 9c-1.2 3-3 5.6-5 5.6-1.4 0-2.2-.9-4.1-.9-1.7 0-2.8.9-4.1.9-2.8 0-6.1-6-6.1-10.3C2.2 8.8 4.8 6 8 6c1.8 0 3.2 1.1 4.3 1.1S15 6 17 6c1.6 0 3 .8 3.9 2.4Z" />
-      ) : (
-        <g fillRule="evenodd">
-          <path d="M1 18a11 11 0 0 1 22 0ZM6 13a1 1 0 1 0 2 0 1 1 0 0 0-2 0Zm10 0a1 1 0 1 0 2 0 1 1 0 0 0-2 0Z" />
-          <path d="M7 9 4 4m13 5 3-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-        </g>
-      )}
-    </svg>
-  );
-}
-
 export default function DownloadPage() {
   return (
     <div className="lp bg-[#faf8f6] text-pink-950">
@@ -42,7 +27,7 @@ export default function DownloadPage() {
               ကောင်တာမှာ ငွေရှင်း၊ အပြင်ရောက်နေချိန်မှာ အရောင်းနဲ့ ကုန်လက်ကျန်ကို ကိုယ့်ဖုန်းကနေ ကြည့်ပါ။
             </p>
             <a href="/downloads/EasyPOS-1.1.0.apk" download className="btn-primary mt-7 flex items-center gap-4 rounded-3xl px-5 py-4 text-white">
-              <Platform />
+              <Image src="/badges/android.webp" alt="" width={32} height={40} unoptimized className="shrink-0 object-contain" />
               <span className="flex-1">
                 <strong className="block text-base sm:text-lg">Download for Android</strong>
                 <span className="block text-xs leading-6">APK v1.1.0 · 569 KB · Android 7.0+</span>
@@ -53,7 +38,7 @@ export default function DownloadPage() {
             </a>
             <details className="group mt-4 rounded-3xl bg-white shadow-sm ring-1 ring-black/10">
               <summary className="flex cursor-pointer list-none items-center gap-4 rounded-3xl px-5 py-4 [&::-webkit-details-marker]:hidden">
-                <Platform apple />
+                <Image src="/badges/apple.svg" alt="" width={32} height={36} unoptimized className="shrink-0 object-contain" />
                 <span className="flex-1">
                   <strong className="block text-base sm:text-lg">iPhone &amp; iPad</strong>
                   <span className="block text-[13px] leading-6 text-ink-dim">Safari · Home Screen ထည့်နည်း</span>
