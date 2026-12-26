@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { BagMark } from "../logo";
+import { BrandMark } from "../logo";
 import { DownloadButtons } from "./download-buttons";
 import { MobileMenu } from "./mobile-menu";
 
@@ -56,7 +56,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-black/[.06] bg-[#faf8f6]/80 backdrop-blur-xl backdrop-saturate-150">
       <nav className={`${wrap} flex h-20 items-center gap-6`}>
         <Link href="/" aria-label="EasyPOS" className="flex items-center gap-2.5">
-          <BagMark size={38} className="shadow-[0_8px_16px_-8px_rgba(194,22,79,.8)]" />
+          <BrandMark size={38} className="shadow-[0_8px_16px_-8px_rgba(194,22,79,.8)]" />
           <Logo />
         </Link>
 
@@ -95,7 +95,7 @@ export function SiteFooter() {
         {/* brand */}
         <div>
           <Link href="/" aria-label="EasyPOS" className="inline-flex items-center gap-2.5">
-            <BagMark size={38} />
+            <BrandMark size={38} />
             <Logo light />
           </Link>
           <p className="mt-4 max-w-[22rem] text-[14.5px]">

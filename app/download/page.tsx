@@ -1,3 +1,4 @@
+import { BrandMark } from "../_components/logo";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
@@ -17,7 +18,7 @@ export default function DownloadPage() {
         <div className="grid items-center gap-9 lg:grid-cols-2 lg:gap-16">
           <div>
             <p className="flex items-center gap-2 text-sm font-semibold text-pink-600">
-              <Image src="/pwa/icon-192.png" width={34} height={34} alt="" className="rounded-xl" />
+              <BrandMark size={34} />
               EasyPOS Mobile
             </p>
             <h1 className="mt-5 text-[clamp(1.65rem,4vw,3rem)]">
@@ -26,11 +27,11 @@ export default function DownloadPage() {
             <p className="mt-3 text-[15px] leading-loose text-ink-dim sm:text-base">
               ကောင်တာမှာ ငွေရှင်း၊ အပြင်ရောက်နေချိန်မှာ အရောင်းနဲ့ ကုန်လက်ကျန်ကို ကိုယ့်ဖုန်းကနေ ကြည့်ပါ။
             </p>
-            <a href="/downloads/EasyPOS-1.1.0.apk" download className="btn-primary mt-7 flex items-center gap-4 rounded-3xl px-5 py-4 text-white">
+            <a href="/downloads/EasyPOS-1.1.1.apk" download className="btn-primary mt-7 flex items-center gap-4 rounded-3xl px-5 py-4 text-white">
               <Image src="/badges/android.webp" alt="" width={32} height={40} unoptimized className="shrink-0 object-contain" />
               <span className="flex-1">
                 <strong className="block text-base sm:text-lg">Download for Android</strong>
-                <span className="block text-xs leading-6">APK v1.1.0 · 569 KB · Android 7.0+</span>
+                <span className="block text-xs leading-6">APK v1.1.1 · 561 KB · Android 7.0+</span>
               </span>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />

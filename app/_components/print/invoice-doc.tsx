@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { BagMark } from "@/app/_components/logo";
+import { BrandMark } from "@/app/_components/logo";
 import { methodLabel } from "@/app/_components/payment-method";
 import { invoiceNo, invoiceStatusLabel } from "@/lib/invoice-format";
 import type { InvoiceDoc } from "@/lib/invoices";
@@ -32,7 +32,7 @@ export function InvoiceDocument({ inv }: { inv: InvoiceDoc }) {
       {/* header */}
       <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#141012] pb-5">
         <div className="flex items-center gap-3">
-          <BagMark size={44} />
+          <BrandMark size={44} />
           <div>
             <p className="text-[22px] font-bold leading-tight">
               <span className="text-pink-600">easy</span>POS

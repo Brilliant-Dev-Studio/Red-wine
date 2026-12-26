@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { LoginTabs } from "./login-tabs";
-import { BagMark } from "@/app/_components/logo";
+import { BrandMark } from "@/app/_components/logo";
 
 export const metadata: Metadata = {
   title: "Login — EasyPOS",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 function LogoMark({ light = false }: { light?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <BagMark size={38} tone={light ? "white" : "brand"} />
+      <BrandMark size={38} />
       <span className="text-[22px] font-bold tracking-tight">
         <span className={light ? "text-white" : "text-pink-500"}>easy</span>
         <span className={light ? "text-pink-100" : "text-pink-950"}>POS</span>

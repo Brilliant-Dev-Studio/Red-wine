@@ -81,7 +81,7 @@ export function PrinterGuide({ paper: shopPaper }: { paper: TestPaper }) {
             <p className="mt-3">
               ပြီးရင် Test Print နှိပ်ပြီး EasyPOS printer ကို ရွေးပါ။ ဒီနေရာနဲ့ Print စာမျက်နှာ နှစ်ခုလုံးမှာ 58mm သို့မဟုတ် 80mm တူအောင် ရွေးပါ။
             </p>
-            <a href="/downloads/EasyPOS-1.1.0.apk" download className="inline-flex min-h-11 items-center font-semibold underline">
+            <a href="/downloads/EasyPOS-1.1.1.apk" download className="inline-flex min-h-11 items-center font-semibold underline">
               EasyPOS APK ဒေါင်းလုဒ်လုပ်မယ်
             </a>
           </div>

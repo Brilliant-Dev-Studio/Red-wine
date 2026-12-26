@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AdminLoginForm } from "./admin-login-form";
-import { BagMark } from "@/app/_components/logo";
+import { BrandMark } from "@/app/_components/logo";
 
 export const metadata: Metadata = {
   title: "Admin login — EasyPOS",
@@ -145,7 +145,7 @@ export default function AdminLoginPage({ searchParams }: PageProps<"/admin/login
 
 function Mark() {
   return (
-    <BagMark size={40} className="shadow-[0_12px_30px_-10px_rgba(232,31,99,.7)]" />
+    <BrandMark size={40} className="shadow-[0_12px_30px_-10px_rgba(232,31,99,.7)]" />
   );
 }
 

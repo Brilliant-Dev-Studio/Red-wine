@@ -21,7 +21,7 @@ import {
   OnlineStatus,
 } from "./header-widgets";
 import { NAV_GROUPS, SHOP_NAV, type NavGate } from "./nav";
-import { BagMark } from "@/app/_components/logo";
+import { BrandMark } from "@/app/_components/logo";
 
 /** What the signed-in person may open, resolved on the server; other links are hidden. */
 const AccessCtx = createContext<Promise<NavGate[]> | null>(null);
@@ -46,7 +46,7 @@ const collapsedStore = {
 
 function LogoMark() {
   return (
-    <BagMark size={40} tone="white" className="shadow-[0_6px_16px_-6px_rgba(0,0,0,.45)]" />
+    <BrandMark size={40} className="shadow-[0_6px_16px_-6px_rgba(0,0,0,.45)]" />
   );
 }
 

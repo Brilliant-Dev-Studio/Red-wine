@@ -7,22 +7,7 @@
  * centre-right and the devices fill the left.
  */
 
-function Bag({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
-      <defs>
-        <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f0336f" />
-          <stop offset="1" stopColor="#c2164f" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="16" fill="url(#cg)" />
-      <path d="M24.5 25v-3.5a7.5 7.5 0 0 1 15 0V25" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
-      <rect x="15" y="24" width="34" height="27" rx="6" fill="#fff" />
-      <path d="M25 35.5q7 7 14 0" fill="none" stroke="#e81f63" strokeWidth="4" strokeLinecap="round" />
-    </svg>
-  );
-}
+import { BrandMark } from "../_components/logo";
 
 export default function Cover() {
   return (
@@ -44,7 +29,7 @@ nextjs-portal{display:none!important}
       {/* words — top centre, clear of the profile picture */}
       <div className="absolute inset-x-0 top-[18px] flex flex-col items-center text-center">
         <div className="flex items-center gap-2">
-          <Bag size={30} />
+          <BrandMark size={30} />
           <span className="text-[24px] font-bold leading-none tracking-tight">
             <span className="text-pink-500">easy</span>
             <span className="text-pink-950">POS</span>

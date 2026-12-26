@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BagMark, Wordmark } from "../_components/logo";
+import { BrandMark, Wordmark } from "../_components/logo";
 import { HeroDevices } from "../_components/hero-devices";
 import { ModeSwitch } from "../_components/mode-switch";
 import { PriceSlider } from "../_components/price-slider";
@@ -122,7 +122,7 @@ export default function Home() {
       <header className="sticky top-0 z-40 border-b border-line bg-white/85 backdrop-blur-md">
         <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <Link href="/" aria-label="easyPOS" className="flex items-center gap-2.5">
-            <BagMark size={34} />
+            <BrandMark size={34} />
             <Wordmark size={22} />
           </Link>
           <div className="hidden items-center gap-1 md:flex">
@@ -617,7 +617,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <span className="flex items-center gap-2.5">
-              <BagMark size={30} />
+              <BrandMark size={30} />
               <Wordmark size={20} />
             </span>
             <p className="mm-body mt-3 max-w-[34ch] text-[13.5px] text-ink-dim">

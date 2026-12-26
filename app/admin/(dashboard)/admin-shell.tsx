@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, use, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { PanelRole } from "@/lib/admin-roles";
 import { SignOutButton } from "./sign-out-button";
-import { BagMark } from "@/app/_components/logo";
+import { BrandMark } from "@/app/_components/logo";
 
 /* Admin frame: collapsible sidebar on desktop (remembered per device), a
    drawer behind a menu button on phones and tablets. See "Sidebars open and
@@ -40,7 +40,7 @@ const collapsedStore = {
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <BagMark size={36} />
+      <BrandMark size={36} />
       {compact ? null : (
         <span className="text-[19px] font-bold text-white">
           <span className="text-pink-400">easy</span>POS
