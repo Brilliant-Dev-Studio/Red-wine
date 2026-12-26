@@ -49,6 +49,11 @@ const FIXES: { q: string; a: ReactNode }[] = [
  * picks what went wrong in their own words and gets one fix.
  */
 export function PrinterGuide({ paper: shopPaper }: { paper: TestPaper }) {
+  const android = useSyncExternalStore(
+    () => () => {},
+    () => /Android/i.test(navigator.userAgent),
+    () => false,
+  );
   const [paper, setPaper] = useState<TestPaper>(shopPaper);
   const [result, setResult] = useState<"ok" | "bad" | null>(null);
   const [open, setOpen] = useState<number | null>(null);
@@ -59,6 +64,28 @@ export function PrinterGuide({ paper: shopPaper }: { paper: TestPaper }) {
         <Icon3D name="printer" size={64} className="mx-auto" />
         <h1 className="mt-2 text-[clamp(1.3rem,2.4vw,1.6rem)] leading-normal">Printer စမ်းမယ်</h1>
         <p className="mt-0.5 text-[14px] leading-[1.6] text-ink-dim">ခလုတ် နှိပ်ပြီး စာရွက် ထွက်လား ကြည့်ပါ</p>
+
+        {android && (
+          <div className="mt-5 rounded-2xl bg-pink-50 p-4 text-left text-sm leading-loose text-pink-950">
+            <h2 className="font-semibold">Bluetooth Printer · Android</h2>
+            <p className="mt-1">
+              EasyPOS APK 1.1.0 နှင့်အထက် လိုပါတယ်။ Bluetooth Settings မှာ printer ကို Pair လုပ်ပြီး
+              အောက်က ခလုတ်နဲ့ ရွေးပါ။ Printing Settings မှာ EasyPOS Bluetooth ကို ဖွင့်ပါ။
+            </p>
+            <a
+              className="btn-primary mt-3 flex min-h-12 items-center justify-center rounded-xl px-3 py-2 text-center"
+              href="intent://setup#Intent;scheme=easyposprinter;package=com.brilliantdevstudio.easypos.pwa;end"
+            >
+              Bluetooth Printer ချိတ်မယ်
+            </a>
+            <p className="mt-3">
+              ပြီးရင် Test Print နှိပ်ပြီး EasyPOS printer ကို ရွေးပါ။ ဒီနေရာနဲ့ Print စာမျက်နှာ နှစ်ခုလုံးမှာ 58mm သို့မဟုတ် 80mm တူအောင် ရွေးပါ။
+            </p>
+            <a href="/downloads/EasyPOS-1.1.0.apk" download className="inline-flex min-h-11 items-center font-semibold underline">
+              EasyPOS APK ဒေါင်းလုဒ်လုပ်မယ်
+            </a>
+          </div>
+        )}
 
         <div role="radiogroup" aria-label="စက္ကူ အရွယ်" className="mx-auto mt-5 grid max-w-xs grid-cols-3 gap-1 rounded-2xl bg-[#f4f1f2] p-1">
           {PAPERS.map((p) => (

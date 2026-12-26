@@ -33,6 +33,7 @@ const navLinks: [string, string][] = [
   ["လုပ်ဆောင်ချက်", "/#features"],
   ["ဈေးနှုန်း", "/#pricing"],
   ["မေးခွန်း", "/#faq"],
+  ["Download App", "/download"],
   ["ကိုယ်ရေး မူဝါဒ", "/privacy"],
 ];
 
@@ -59,7 +60,7 @@ export function SiteHeader() {
           <Logo />
         </Link>
 
-        <div className="ml-8 hidden items-center gap-1 lg:flex">
+        <div className="hidden items-center gap-1 lg:flex">
           {navLinks.map(([label, href]) => (
             <a
               key={href}
