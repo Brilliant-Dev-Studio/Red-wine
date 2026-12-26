@@ -1,0 +1,4 @@
+<resources>
+    <color name="brand">#C2164F</color>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://www.easy-pos-system.com\"}}]</string>
+</resources>

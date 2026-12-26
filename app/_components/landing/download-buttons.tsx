@@ -1,61 +1,17 @@
-import Image from "next/image";
-import type { ReactNode } from "react";
-
-/* Official store badges (public/badges): Apple's "Download on the App
-   Store" SVG from developer.apple.com and Google's "Get it on Google Play"
-   PNG from play.google.com. Do not recolour, redraw or crop them.
-
-   The apps are not out yet. With no URL a badge renders as a plain image
-   (not a link) under a "မကြာမီ" (coming soon) label. Put the store URLs
-   below once the listings are live — both stores' badge guidelines expect
-   the badge to link to an app that is actually available. */
-
-const APP_STORE_URL: string | null = null; // TODO: iOS App Store listing URL
-const PLAY_STORE_URL: string | null = null; // TODO: Google Play listing URL
-
-export function DownloadButtons({ showSoon = true }: { showSoon?: boolean }) {
-  const comingSoon = !APP_STORE_URL || !PLAY_STORE_URL;
-
-  const apple = (
-    <Image
-      src="/badges/app-store.svg"
-      alt="Download on the App Store"
-      width={150}
-      height={50}
-      className="h-[46px] w-auto"
-    />
-  );
-  // The Google PNG carries its own clear space; scale it up and pull the
-  // margins in so the black badge matches the Apple badge's height.
-  const google = (
-    <Image
-      src="/badges/google-play.png"
-      alt="Get it on Google Play"
-      width={646}
-      height={250}
-      className="-mx-[12px] -my-[12px] h-[70px] w-auto"
-    />
-  );
-
-  const wrap = (href: string | null, el: ReactNode) =>
-    href ? (
-      <a href={href} className="inline-block transition-transform duration-150 hover:-translate-y-0.5">
-        {el}
-      </a>
-    ) : (
-      <span className="inline-block">{el}</span>
-    );
-
+export function DownloadButtons({ light = false }: { light?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      {wrap(APP_STORE_URL, apple)}
-      {wrap(PLAY_STORE_URL, google)}
-      {showSoon && comingSoon ? (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-pink-50 px-2.5 py-0.5 text-[12px] font-semibold text-pink-600">
-          <span className="h-1.5 w-1.5 rounded-full bg-pink-500" />
-          မကြာမီ
-        </span>
-      ) : null}
-    </div>
+    <a
+      href="/downloads/EasyPOS-1.0.0.apk"
+      download="EasyPOS-1.0.0.apk"
+      className={`inline-flex min-h-12 max-w-full items-center gap-3 rounded-2xl px-5 py-2.5 text-left shadow-sm transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-500 ${light ? "bg-white text-pink-950" : "bg-[#141012] text-white"}`}
+    >
+      <svg viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+      </svg>
+      <span>
+        <span className="block text-sm font-semibold">Download the Android app</span>
+        <span className="block text-xs font-medium opacity-75">APK · v1.0.0 · Android 7.0+</span>
+      </span>
+    </a>
   );
 }

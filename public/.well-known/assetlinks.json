@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.brilliantdevstudio.easypos.pwa",
+      "sha256_cert_fingerprints": [
+        "F1:5F:BA:DC:AB:08:79:B8:03:B3:53:DD:D6:6E:CB:A2:F4:C6:60:4B:8E:6C:9E:04:CC:24:E6:4A:75:3C:A8:91"
+      ]
+    }
+  }
+]

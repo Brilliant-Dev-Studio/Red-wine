@@ -101,7 +101,7 @@ export function SiteFooter() {
             လက်လီဆိုင် နဲ့ အွန်လိုင်းရှော့ပ်တွေအတွက် All-in-One POS။
           </p>
           <div className="mt-7">
-            <DownloadButtons />
+            <DownloadButtons light />
           </div>
         </div>
 
