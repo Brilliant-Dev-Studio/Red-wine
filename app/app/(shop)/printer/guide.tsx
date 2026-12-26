@@ -1,8 +1,75 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon3D } from "@/app/_components/ui/icon-3d";
+
+const setupUrl = "intent://setup#Intent;scheme=easyposprinter;package=com.brilliantdevstudio.easypos.pwa;end";
+const statusText = {
+  paired: "တွဲထားပြီး",
+  off: "Bluetooth ပိတ်ထားပါတယ်",
+  permission: "Bluetooth ခွင့်ပြုချက် လိုပါတယ်",
+  unpaired: "စက်ကို ပြန်တွဲပေးပါ",
+};
+
+type Printer = { name: string; suffix: string; state: keyof typeof statusText };
+type PrinterBridge = {
+  postMessage(message: string): void;
+  onmessage: ((event: MessageEvent<string>) => void) | null;
+};
+
+function useSelectedPrinter() {
+  const [printer, setPrinter] = useState<Printer | null>(null);
+  useEffect(() => {
+    // Older Android releases expose only the print/export bridge.
+    const bridge = (window as Window & { EasyPOSPrinter?: PrinterBridge }).EasyPOSPrinter;
+    if (!bridge) return;
+    bridge.onmessage = ({ data }) => {
+      const value = JSON.parse(data) as Partial<Printer>;
+      setPrinter(value.state && Object.hasOwn(statusText, value.state) && value.name && value.suffix
+        ? { state: value.state, name: value.name, suffix: value.suffix }
+        : null);
+    };
+    const refresh = () => bridge.postMessage("status");
+    refresh();
+    window.addEventListener("easypos-printer-refresh", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.removeEventListener("easypos-printer-refresh", refresh);
+      window.removeEventListener("focus", refresh);
+      bridge.onmessage = null;
+    };
+  }, []);
+  return printer;
+}
+
+function SelectedPrinter({ printer }: { printer: Printer }) {
+  const paired = printer.state === "paired";
+  return (
+    <section aria-label="ရွေးထားတဲ့ ဘောင်ချာစက်" className="mt-5 overflow-hidden rounded-3xl bg-gradient-to-br from-[#421029] via-[#741139] to-[#b4154f] p-4 text-left text-white shadow-md sm:p-5">
+      <div className="flex items-center gap-3">
+        <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-[#fff5fa] shadow-sm">
+          <Icon3D name="printer" size={48} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium leading-6 text-white/85">ရွေးထားတဲ့ ဘောင်ချာစက်</p>
+          <h2 dir="auto" className="text-lg font-bold leading-relaxed [overflow-wrap:anywhere]">{printer.name}</h2>
+          <p className="text-xs leading-6 text-white/85">Bluetooth · ••:{printer.suffix}</p>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/20 pt-3">
+        <span role="status" className="inline-flex items-center gap-2 text-sm font-medium leading-loose">
+          <span className={`size-2 shrink-0 rounded-full ring-4 ring-white/10 ${paired ? "bg-emerald-300" : "bg-amber-300"}`} />
+          {statusText[printer.state]}
+        </span>
+        <a href={setupUrl} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#fff5fa] px-4 py-2 text-sm font-semibold leading-loose text-[#85103d]">
+          {paired ? "စက်ပြောင်းမယ်" : "ပြန်ချိတ်မယ်"}
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </section>
+  );
+}
 
 type TestPaper = "58" | "80" | "a4";
 
@@ -49,6 +116,7 @@ const FIXES: { q: string; a: ReactNode }[] = [
  * picks what went wrong in their own words and gets one fix.
  */
 export function PrinterGuide({ paper: shopPaper }: { paper: TestPaper }) {
+  const printer = useSelectedPrinter();
   const android = useSyncExternalStore(
     () => () => {},
     () => /Android/i.test(navigator.userAgent),
@@ -61,11 +129,11 @@ export function PrinterGuide({ paper: shopPaper }: { paper: TestPaper }) {
   return (
     <div className="mx-auto max-w-xl space-y-4 pb-8">
       <section className="rounded-3xl bg-white p-5 text-center ring-1 ring-black/[.06] sm:p-7">
-        <Icon3D name="printer" size={64} className="mx-auto" />
+        {!printer && <Icon3D name="printer" size={64} className="mx-auto" />}
         <h1 className="mt-2 text-[clamp(1.3rem,2.4vw,1.6rem)] leading-normal">Printer စမ်းမယ်</h1>
         <p className="mt-0.5 text-[14px] leading-[1.6] text-ink-dim">ခလုတ် နှိပ်ပြီး စာရွက် ထွက်လား ကြည့်ပါ</p>
 
-        {android && (
+        {printer ? <SelectedPrinter printer={printer} /> : android && (
           <section className="mt-5 rounded-2xl bg-pink-50 p-4 text-left text-sm leading-loose text-pink-950">
             <h2 className="text-base font-semibold leading-loose">Bluetooth ဘောင်ချာစက် ချိတ်မယ်</h2>
             <ol className="mt-2 space-y-2">
@@ -82,7 +150,7 @@ export function PrinterGuide({ paper: shopPaper }: { paper: TestPaper }) {
             </ol>
             <a
               className="btn-primary mt-4 flex min-h-12 items-center justify-center rounded-xl px-3 py-2 text-center"
-              href="intent://setup#Intent;scheme=easyposprinter;package=com.brilliantdevstudio.easypos.pwa;end"
+              href={setupUrl}
             >
               Bluetooth စက် ရွေးမယ်
             </a>

@@ -3,19 +3,19 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Keep previously shared links from installing the broken launcher.
   async redirects() {
-    return ["1.0.0", "1.1.0", "1.1.1", "1.1.2"].map((version) => ({
+    return ["1.0.0", "1.1.0", "1.1.1", "1.1.2", "1.2.0"].map((version) => ({
       source: `/downloads/EasyPOS-${version}.apk`,
-      destination: "/downloads/EasyPOS-1.2.0.apk",
+      destination: "/downloads/EasyPOS-1.2.1.apk",
       permanent: false,
     }));
   },
   async headers() {
     return [
       {
-        source: "/downloads/EasyPOS-1.2.0.apk",
+        source: "/downloads/EasyPOS-1.2.1.apk",
         headers: [
           { key: "Content-Type", value: "application/vnd.android.package-archive" },
-          { key: "Content-Disposition", value: 'attachment; filename="EasyPOS-1.2.0.apk"' },
+          { key: "Content-Disposition", value: 'attachment; filename="EasyPOS-1.2.1.apk"' },
           { key: "X-Content-Type-Options", value: "nosniff" },
         ],
       },

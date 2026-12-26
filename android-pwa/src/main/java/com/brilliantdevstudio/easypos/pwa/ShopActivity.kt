@@ -43,7 +43,7 @@ class ShopActivity : Activity() {
             allowFileAccess = false
             allowContentAccess = false
             javaScriptCanOpenWindowsAutomatically = false
-            userAgentString += " EasyPOSAndroid/1.2.0"
+            userAgentString += " EasyPOSAndroid/1.2.1"
         }
         shop.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -84,6 +84,9 @@ class ShopActivity : Activity() {
         }
         val origins = setOf(SITE)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(shop, "EasyPOSPrinter", origins) { _, message, _, main, reply ->
+                if (main && message.data == "status") reply.postMessage(printerStatus().toString())
+            }
             WebViewCompat.addWebMessageListener(shop, "EasyPOSHost", origins) { view, message, _, main, _ ->
                 if (main) {
                     val data = message.data.orEmpty()
@@ -101,6 +104,33 @@ class ShopActivity : Activity() {
             ) { navigateBack() }
         }
         shop.loadUrl("$SITE/app")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Returning from setup does not reload the current web route.
+        if (shop.url?.startsWith("$SITE/") == true) {
+            shop.evaluateJavascript("window.dispatchEvent(new Event('easypos-printer-refresh'))", null)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun printerStatus(): JSONObject {
+        val address = preferences.getString("address", null) ?: return JSONObject()
+        val result = JSONObject().put("suffix", address.takeLast(5))
+            .put("name", preferences.getString("printerName", null) ?: "Bluetooth Printer")
+        if (!allowed) return result.put("state", "permission")
+        return try {
+            val adapter = bluetooth
+            if (adapter == null || !adapter.isEnabled) return result.put("state", "off")
+            val paired = adapter.bondedDevices.find { it.address == address }
+                ?: return result.put("state", "unpaired")
+            paired.name?.takeIf { it.isNotBlank() }?.let { result.put("name", it) }
+            // The print service opens an SPP socket only for the duration of a job.
+            result.put("state", "paired")
+        } catch (_: SecurityException) {
+            result.put("state", "permission")
+        }
     }
 
     private fun save(data: String) {

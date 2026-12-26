@@ -118,7 +118,7 @@ class PrinterSetup : Activity() {
                 else "ဖုန်းနဲ့ ချိတ်ဖူးတဲ့ စက်တွေပါ။ ဘောင်ချာစက်ပေါ်က နာမည် သို့မဟုတ် လိပ်စာနဲ့ တိုက်စစ်ပြီး ရွေးပါ။")
             for ((address, name) in devices) {
                 second.action("$name\n$address") {
-                    preferences.edit().putString("address", address).apply()
+                    preferences.edit().putString("address", address).putString("printerName", name).apply()
                     render()
                 }
             }
@@ -128,7 +128,7 @@ class PrinterSetup : Activity() {
         second.label("✓  ရွေးထားတဲ့စက်  ·  ${selected.second}", 16, brand, true)
         second.label(selected.first)
         second.action("တခြားစက် ရွေးမယ်") {
-            preferences.edit().remove("address").apply()
+            preferences.edit().remove("address").remove("printerName").apply()
             render()
         }
         val third = card("၃   ပုံနှိပ်ခွင့် ဖွင့်မယ်")
