@@ -289,14 +289,14 @@ export default async function Home() {
       <main className="flex-1">
         {/* HERO — devices left, words right */}
         <section className="relative">
-          <div className={`${wrap} grid items-center gap-12 py-16 sm:py-20 lg:min-h-[85svh] lg:grid-cols-[1.25fr_1fr] lg:gap-20 lg:py-20`}>
-            <div className="relative order-2 lg:order-1">
+          <div className={`${wrap} grid items-center gap-3 pb-8 pt-8 sm:gap-12 sm:py-20 lg:min-h-[85svh] lg:grid-cols-[1.25fr_1fr] lg:gap-20 lg:py-20`}>
+            <div className="relative order-2 max-sm:mx-auto max-sm:w-full max-sm:max-w-[440px] lg:order-1">
               <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[80%] w-[90%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-pink-200/60 via-pink-100/50 to-transparent blur-3xl" />
               {/* Device photo: StoreHub's marketing image, used with the owner's OK
                   (2026-12-12). Swap for our own device photo when we have one. */}
               <Image
                 src="/hero/pos-devices.avif"
-                alt="Orange POS ကို POS စက်၊ tablet၊ laptop နဲ့ ဖုန်းမှာ သုံးနေပုံ"
+                alt="POS စက်၊ tablet၊ laptop နဲ့ ဖုန်းပေါ်က အရောင်းစနစ် နမူနာ"
                 width={1024}
                 height={1024}
                 priority
@@ -305,14 +305,14 @@ export default async function Home() {
               />
 
               {/* live cards floating over the devices */}
-              <div className="float absolute left-0 top-[6%] hidden items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 shadow-[0_20px_40px_-20px_rgba(28,4,16,.35)] ring-1 ring-black/5 backdrop-blur sm:flex">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-pink-50 text-pink-600">
+              <div className="float absolute right-1 top-[11%] flex items-center gap-2 sm:left-0 sm:right-auto sm:top-[6%] sm:gap-3 rounded-2xl bg-white/95 px-4 py-3 shadow-[0_20px_40px_-20px_rgba(28,4,16,.35)] ring-1 ring-black/5 backdrop-blur max-sm:px-3 max-sm:py-1.5">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-pink-50 text-pink-600 max-sm:size-8">
                   <Icon d="M4 20V10M10 20V4M16 20v-7M22 20H2" className="h-5 w-5" />
                 </span>
                 <span>
                   <span className="block text-[12px] text-ink-dim">ဒီနေ့ အရောင်း</span>
                   <span className="flex items-baseline gap-2">
-                    <span className="num text-[17px] font-bold">482,500</span>
+                    <span className="num text-[17px] font-bold max-sm:text-sm">482,500</span>
                     <span className="num text-[12px] font-semibold text-emerald-600">+12%</span>
                   </span>
                 </span>
@@ -338,47 +338,74 @@ export default async function Home() {
               </div>
             </div>
 
-            <div className="order-1 lg:order-2">
-              <p className="rise inline-flex items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-4 text-[14px] text-[#4a3d43] shadow-[0_6px_16px_-10px_rgba(28,4,16,.35)] ring-1 ring-black/5">
-                <span className="grid h-6 w-6 place-items-center rounded-full bg-pink-500 text-white">
-                  <Icon d="M5 12.5l4.5 4.5L19 7.5" className="h-3.5 w-3.5" />
-                </span>
-                လက်လီဆိုင် နဲ့ အွန်လိုင်းရှော့ပ်တွေအတွက်
-              </p>
-              <h1 className="rise rise-2 mt-5 text-[clamp(1.75rem,3.4vw,2.6rem)] !leading-[1.5] text-[#141012]">
-                ကိုယ့်ဆိုင်ကို
-                <br />
-                လွယ်လွယ်ကူကူ စီမံမယ့်
-                <br />
-                <span className="relative inline-block text-pink-500">
-                  All-in-One POS
-                  <svg viewBox="0 0 300 16" preserveAspectRatio="none" className="absolute -bottom-1 left-0 h-3 w-full text-pink-300" aria-hidden>
-                    <path d="M3 11c60-8 140-10 294-4" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-                  </svg>
-                </span>
-              </h1>
-              <p className="rise rise-3 mt-5 max-w-[34rem] text-[17px] text-[#4a3d43]">
-                ကောင်တာက အရောင်း၊ Facebook အော်ဒါ အားလုံးကို
-                stock တစ်ခု၊ စာရင်းတစ်ခုတည်းနဲ့ စီမံ။ <span className="whitespace-nowrap">ရှိပြီးသား ဖုန်း၊</span> tablet၊
-                ကွန်ပျူတာနဲ့ <span className="whitespace-nowrap">ဒီနေ့ပဲ စလို့ရတယ်။</span>
-              </p>
-              <div className="rise rise-3 mt-8 flex flex-wrap gap-3">
-                <PrimaryButton className="min-w-[11rem]">၁၄ ရက် အခမဲ့ စမ်းမယ်</PrimaryButton>
-                <a
-                  href="#pricing"
-                  className="inline-flex min-w-[9rem] items-center justify-center rounded-full bg-[#141012] px-7 py-3.5 text-[15px] font-semibold text-white transition-transform duration-150 hover:-translate-y-0.5 active:scale-[.98]"
-                >
-                  ဈေးနှုန်း
-                </a>
+            <div className="relative order-1 min-w-0 max-sm:contents lg:order-2">
+              <div className="relative min-w-0 max-sm:text-center">
+                <p className="rise inline-flex items-center gap-2 rounded-full max-sm:bg-pink-50 max-sm:px-3 max-sm:text-[12px] max-sm:text-pink-800 max-sm:shadow-none max-sm:ring-pink-100 bg-white py-1.5 pl-1.5 pr-4 text-[14px] text-[#4a3d43] shadow-[0_6px_16px_-10px_rgba(28,4,16,.35)] ring-1 ring-black/5">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-pink-500 max-sm:size-4 text-white">
+                    <Icon d="M5 12.5l4.5 4.5L19 7.5" className="h-3.5 w-3.5" />
+                  </span>
+                  လက်လီဆိုင် နဲ့ အွန်လိုင်းရှော့ပ်တွေအတွက်
+                </p>
+                <h1 className="rise rise-2 mt-5 text-[clamp(1.75rem,3.4vw,2.6rem)] !leading-[1.5] text-[#141012]">
+                  <span className="sm:hidden text-[clamp(22px,6.8vw,32px)]">ကိုယ့်ဆိုင်အတွက်</span>
+                  <span className="hidden sm:inline">ကိုယ့်ဆိုင်ကို<br />လွယ်လွယ်ကူကူ စီမံမယ့်</span>
+                  <br />
+                  <span className="relative inline-block text-pink-500 max-sm:text-[clamp(32px,9.8vw,48px)]">
+                    All-in-One POS
+                    <svg viewBox="0 0 300 16" preserveAspectRatio="none" className="absolute -bottom-1 left-0 h-3 w-full text-pink-300" aria-hidden>
+                      <path d="M3 11c60-8 140-10 294-4" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+                    </svg>
+                  </span>
+                </h1>
+                <div className="rise rise-3 mx-auto max-w-sm sm:hidden">
+                  <p className="mt-5 text-[clamp(13px,3.8vw,16px)] leading-[1.95] text-[#594951]">
+                    ဆိုင်အရောင်းနဲ့ Facebook အော်ဒါတွေကို<br />
+                    ကုန်လက်ကျန်နဲ့အတူ တစ်နေရာတည်းမှာ စီမံပါ။
+                  </p>
+                  <PrimaryButton className="mt-5 w-full">
+                    ၁၄ ရက် အခမဲ့ စမ်းမယ်
+                    <Icon d="M4 12h16m-6-6 6 6-6 6" className="size-5" />
+                  </PrimaryButton>
+                  <div className="mt-2 flex items-center justify-center gap-4 text-sm font-semibold">
+                    <a href="#pricing" className="inline-flex min-h-11 items-center gap-1.5 px-2">
+                      ဈေးနှုန်း
+                      <Icon d="m6 9 6 6 6-6" className="size-4" />
+                    </a>
+                    <span aria-hidden className="h-4 w-px bg-pink-950/15" />
+                    <Link href="/download" className="inline-flex min-h-11 items-center gap-2 px-2">
+                      <Icon d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" className="size-4" />
+                      Download App
+                    </Link>
+                  </div>
+                </div>
+                <p className="rise rise-3 mt-5 hidden sm:block max-w-[34rem] text-[17px] text-[#4a3d43]">
+                  ကောင်တာက အရောင်း၊ Facebook အော်ဒါ အားလုံးကို
+                  stock တစ်ခု၊ စာရင်းတစ်ခုတည်းနဲ့ စီမံ။ <span className="whitespace-nowrap">ရှိပြီးသား ဖုန်း၊</span> tablet၊
+                  ကွန်ပျူတာနဲ့ <span className="whitespace-nowrap">ဒီနေ့ပဲ စလို့ရတယ်။</span>
+                </p>
+                <div className="rise rise-3 mt-8 hidden flex-wrap gap-3 sm:flex">
+                  <PrimaryButton className="min-w-[11rem]">၁၄ ရက် အခမဲ့ စမ်းမယ်</PrimaryButton>
+                  <a
+                    href="#pricing"
+                    className="inline-flex min-w-[9rem] items-center justify-center rounded-full bg-[#141012] px-7 py-3.5 text-[15px] font-semibold text-white transition-transform duration-150 hover:-translate-y-0.5 active:scale-[.98]"
+                  >
+                    ဈေးနှုန်း
+                  </a>
+                </div>
+                <div className="mt-5 hidden sm:block">
+                  <DownloadButtons />
+                </div>
               </div>
-              <div className="mt-5">
-                <DownloadButtons />
-              </div>
-              <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 border-t border-black/[.07] pt-6 text-[14px] text-[#4a3d43]">
+              <ul className="order-3 mt-8 flex flex-wrap max-sm:mt-0 max-sm:justify-center max-sm:gap-x-2 max-sm:pt-4 max-sm:text-xs gap-x-6 gap-y-3 border-t border-black/[.07] pt-6 text-[14px] text-[#4a3d43]">
                 {["ကတ် မလို", "ဖုန်း၊ tablet၊ ကွန်ပျူတာ", "မြန်မာ / English"].map((t) => (
-                  <li key={t} className="flex items-center gap-2">
+                  <li key={t} className="flex items-center gap-2 max-sm:gap-1">
                     <Check />
-                    {t}
+                    {t === "ဖုန်း၊ tablet၊ ကွန်ပျူတာ" ? (
+                      <>
+                        <span className="sm:hidden">စက်မျိုးစုံ</span>
+                        <span className="hidden sm:inline">{t}</span>
+                      </>
+                    ) : t}
                   </li>
                 ))}
               </ul>

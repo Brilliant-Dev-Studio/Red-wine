@@ -54,9 +54,9 @@ export const payApps: [string, string][] = [
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-black/[.06] bg-[#faf8f6]/80 backdrop-blur-xl backdrop-saturate-150">
-      <nav className={`${wrap} flex h-20 items-center gap-6`}>
-        <Link href="/" aria-label="EasyPOS" className="flex items-center gap-2.5">
-          <BrandMark size={38} className="shadow-[0_8px_16px_-8px_rgba(194,22,79,.8)]" />
+      <nav className={`${wrap} flex h-16 items-center gap-2 max-sm:px-4 sm:h-20 sm:gap-6`}>
+        <Link href="/" aria-label="EasyPOS" className="flex min-h-11 items-center gap-2 max-sm:[&>span]:text-[19px] sm:gap-2.5">
+          <BrandMark size={38} className="max-sm:size-8 shadow-[0_8px_16px_-8px_rgba(194,22,79,.8)]" />
           <Logo />
         </Link>
 
@@ -76,9 +76,9 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-2">
           <Link
             href="/login"
-            className="btn-primary inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold sm:px-5"
+            className="btn-primary inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[14px] font-semibold sm:px-5 sm:text-[15px]"
           >
-            <Icon d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" className="h-[18px] w-[18px]" />
+            <Icon d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" className="hidden h-[18px] w-[18px] sm:block" />
             ဝင်ရန်
           </Link>
           <MobileMenu links={navLinks} />
