@@ -66,7 +66,9 @@ internal object Thermal {
     }
 
     @SuppressLint("MissingPermission")
+    @Synchronized
     fun send(device: BluetoothDevice, bytes: ByteArray, pacing: BluetoothPrintPacing, cancelled: () -> Boolean) {
+        if (cancelled()) throw CancellationException()
         val connected = try {
             bluetoothConnector.connect { compatibility ->
                 if (cancelled()) throw CancellationException()
@@ -82,6 +84,7 @@ internal object Thermal {
             throw error
         }
         connected.use { socket ->
+            if (bytes.isEmpty()) return // Connection probe only, never write receipt bytes.
             val writeDeadline = connectionTimer.schedule({
                 try { socket.close() } catch (_: IOException) {}
             }, pacing.writeTimeoutMs(bytes.size), TimeUnit.MILLISECONDS)

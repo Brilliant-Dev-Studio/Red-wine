@@ -19,6 +19,54 @@ internal val Context.allowed get() = Build.VERSION.SDK_INT < 31 ||
     checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
 class PrinterSetup : Activity() {
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var picking = false
+    private var notice: String? = null
+    private var failed = false
+    private var busy: String? = null
+    private var attempt = java.util.concurrent.atomic.AtomicBoolean()
+
+    override fun onDestroy() {
+        attempt.set(true)
+        worker.shutdown()
+        super.onDestroy()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun checkPrinter(address: String, name: String, sample: Boolean = false) {
+        if (busy != null) return
+        val stop = java.util.concurrent.atomic.AtomicBoolean()
+        attempt = stop
+        busy = if (sample) "စမ်းသပ်စာ ပို့နေပါတယ်" else "စက်နဲ့ ချိတ်ဆက်နေပါတယ်"
+        notice = null
+        render()
+        worker.execute {
+            val result = runCatching {
+                val device = bluetooth?.bondedDevices?.firstOrNull { it.address == address }
+                    ?: error("Pairing lost")
+                val pacing = BluetoothPrintPacing.forPrinter("bluetooth", name, name, preferences.getBoolean("slow", false))
+                val data = if (sample) PrinterChoice.sample() else byteArrayOf()
+                Thermal.send(device, data, pacing, stop::get)
+            }
+            runOnUiThread {
+                if (stop.get() || isDestroyed || isFinishing) return@runOnUiThread
+                busy = null
+                failed = result.isFailure
+                notice = when {
+                    failed && sample -> "ပို့တာ မပြီးပါ။ ထပ်မနှိပ်ခင် စက္ကူထွက်ပြီးသားလား စစ်ပါ။"
+                    failed -> "ချိတ်မရပါ။ စက်မီးဖွင့်ပြီး တခြားဖုန်းနဲ့ ချိတ်ထားရင် ဖြုတ်ပါ။ ပြီးရင် ထပ်စမ်းပါ။"
+                    sample -> "စမ်းသပ်စာ ပို့ပြီးပါပြီ။ စက္ကူပေါ်မှာ EasyPOS ပါလား စစ်ပါ။"
+                    else -> {
+                        preferences.edit().putString("address", address).putString("printerName", name).apply()
+                        picking = false
+                        "✓  စက်နဲ့ ချိတ်ဆက်စမ်းသပ်ပြီးပါပြီ"
+                    }
+                }
+                render()
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         render()
@@ -87,53 +135,94 @@ class PrinterSetup : Activity() {
         }
         panel.label("EasyPOS   /   Bluetooth", 14, brand, true)
         panel.label("ဘောင်ချာစက် ချိတ်မယ်", 22, ink, true)
-        val first = card("၁   Bluetooth ဖွင့်မယ်")
+        busy?.let { message ->
+            val progress = card(message)
+            progress.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                isIndeterminate = true
+            })
+            progress.label("ခဏစောင့်ပေးပါ။ စက်ကို ဖုန်းအနီးမှာ ထားပါ။")
+            return
+        }
+        notice?.let {
+            panel.label(it, 15, if (failed) brand else Color.rgb(0,115,80), true)
+        }
         if (!allowed) {
-            first.label("စက်စာရင်း ကြည့်ဖို့ Nearby devices ကို Allow နှိပ်ပါ။")
-            first.action("ခွင့်ပြုမယ်", true) {
+            val first = card("အနီးအနားက စက်တွေကို ရှာဖို့ ခွင့်ပြုပါ")
+            first.label("Nearby devices ကို Allow နှိပ်ပါ။")
+            first.action("Bluetooth ခွင့်ပြုမယ်", true) {
                 requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 1)
             }
-            first.action("ခွင့်ပြုချက် ပြန်ပြင်မယ်") { settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) }
+            first.action("ဖုန်း Settings မှာ ခွင့်ပြုမယ်") { settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS) }
             return
         }
         val adapter = bluetooth
         if (adapter == null) {
-            first.label("ဒီဖုန်းမှာ Bluetooth မတွေ့ပါ။")
+            card("ဒီဖုန်းမှာ Bluetooth မတွေ့ပါ။")
             return
         }
-        val enabled = runCatching { adapter.isEnabled }.getOrDefault(false)
-        first.label(if (enabled) "✓  Bluetooth ဖွင့်ထားပါတယ်" else "ဖုန်းရဲ့ Bluetooth ကို ဖွင့်ပြီး ဒီကို ပြန်လာပါ။", 15, if (enabled) Color.rgb(0,115,80) else muted)
-        first.action(if (enabled) "စက်အသစ် ချိတ်မယ်  ·  Pair" else "Bluetooth ဖွင့်မယ်", !enabled) {
-            settings(Settings.ACTION_BLUETOOTH_SETTINGS)
+        if (!runCatching { adapter.isEnabled }.getOrDefault(false)) {
+            val first = card("Bluetooth ပိတ်ထားပါတယ်")
+            first.label("ဖုန်းရဲ့ Bluetooth ကို ဖွင့်ပြီး ဒီကို ပြန်လာပါ။")
+            first.action("Bluetooth ဖွင့်မယ်", true) { settings(Settings.ACTION_BLUETOOTH_SETTINGS) }
+            return
         }
-        if (!enabled) return
         val saved = preferences.getString("address", null)
         val devices = runCatching {
-            adapter.bondedDevices.sortedBy { it.name.orEmpty() }.map { it.address to (it.name ?: "Bluetooth") }
+            adapter.bondedDevices.map { it.address to (it.name?.takeIf(String::isNotBlank) ?: "Bluetooth") }
+                .sortedWith(compareBy({ it.first != saved }, { !PrinterChoice.likely(it.second) }, { it.second }))
         }.getOrDefault(emptyList())
         val selected = devices.find { it.first == saved }
-        val second = card("၂   ဘောင်ချာစက် ရွေးမယ်")
-        if (selected == null) {
-            second.label(if (devices.isEmpty()) "စက်ကို မီးဖွင့်ပြီး အပေါ်က Pair ကို နှိပ်ပါ။ ဖုန်းထဲမှာ စက်နာမည် ရွေးပြီး ပြန်လာပါ။"
-                else "ဖုန်းနဲ့ ချိတ်ဖူးတဲ့ စက်တွေပါ။ ဘောင်ချာစက်ပေါ်က နာမည် သို့မဟုတ် လိပ်စာနဲ့ တိုက်စစ်ပြီး ရွေးပါ။")
+        fun LinearLayout.forget() {
+            action("မှတ်ထားတဲ့စက် ဖယ်မယ်") {
+                android.app.AlertDialog.Builder(this@PrinterSetup)
+                    .setMessage("EasyPOS မှာ ရွေးထားတဲ့စက်ကို ဖယ်မလား။ ဖုန်းရဲ့ Bluetooth မှာ တွဲထားတာ မပျက်ပါ။")
+                    .setNegativeButton("မဖယ်တော့ပါ", null)
+                    .setPositiveButton("ဖယ်မယ်") { _, _ ->
+                        preferences.edit().remove("address").remove("printerName").apply()
+                        notice = null
+                        picking = false
+                        render()
+                    }.show()
+            }
+        }
+        if (selected == null || picking) {
+            val list = card(if (devices.isEmpty()) "စက်အသစ် ချိတ်မယ်" else "ဘောင်ချာစက်ကို နှိပ်ပြီး ချိတ်ပါ")
+            list.label(if (devices.isEmpty()) "စက်ကို မီးဖွင့်ပါ။ အောက်က ခလုတ်ကို နှိပ်ပြီး ဖုန်းထဲမှာ စက်နာမည်ကို ရွေးပါ။"
+                else "ချိတ်လို့ရမှ စက်ကို မှတ်ထားပါမယ်။ စက္ကူ မထွက်သေးပါ။")
+            if (selected != null) list.action("မူလစက်ကို ဆက်သုံးမယ်") {
+                picking = false
+                notice = null
+                render()
+            }
+            list.action("စက်အသစ် တွဲမယ်  ·  Pair", devices.isEmpty()) { settings(Settings.ACTION_BLUETOOTH_SETTINGS) }
             for ((address, name) in devices) {
-                second.action("$name\n$address") {
-                    preferences.edit().putString("address", address).putString("printerName", name).apply()
-                    render()
+                val tag = if (address == saved) "✓  " else ""
+                list.action("$tag$name\n••:${address.takeLast(5)}", PrinterChoice.likely(name)) {
+                    checkPrinter(address, name)
                 }
             }
-            second.action("စာရင်း ပြန်စစ်မယ်") { render() }
+            if (saved != null) list.forget()
+            list.action("စာရင်း ပြန်စစ်မယ်") { notice = null; render() }
             return
         }
-        second.label("✓  ရွေးထားတဲ့စက်  ·  ${selected.second}", 16, brand, true)
-        second.label(selected.first)
-        second.action("တခြားစက် ရွေးမယ်") {
-            preferences.edit().remove("address").remove("printerName").apply()
-            render()
+        val box = card(selected.second)
+        box.label("Bluetooth   ·   ••:${selected.first.takeLast(5)}")
+        box.action("စက္ကူ တစ်ရွက် စမ်းထုတ်မယ်", true) {
+            checkPrinter(selected.first, selected.second, sample = true)
         }
-        val third = card("၃   ပုံနှိပ်ခွင့် ဖွင့်မယ်")
-        third.label("Printing ထဲမှာ EasyPOS Bluetooth ကို ရွေးပြီး On လုပ်ပါ။ ဖွင့်ပြီးသားဆိုရင် စမ်းထုတ်နိုင်ပါပြီ။")
-        third.action("Printing ထဲသွားမယ်", true) { settings(Settings.ACTION_PRINT_SETTINGS) }
+        box.action("ချိတ်ဆက်မှု စစ်မယ်") { checkPrinter(selected.first, selected.second) }
+        box.action("တခြားစက် ရွေးမယ်") { picking = true; notice = null; render() }
+
+        val serviceEnabled = if (Build.VERSION.SDK_INT >= 33) runCatching {
+            getSystemService(android.print.PrintManager::class.java).isPrintServiceEnabled(
+                android.content.ComponentName(this, ReceiptService::class.java)
+            )
+        }.getOrNull() else null
+        val third = card(if (serviceEnabled == true) "✓  EasyPOS Bluetooth ဖွင့်ထားပါတယ်" else "အရောင်းဘောင်ချာ ထုတ်ဖို့")
+        if (serviceEnabled != true) {
+            third.label("Printing ထဲမှာ EasyPOS Bluetooth ကို On လုပ်ပါ။ ပြီးရင် ဒီကို ပြန်လာပါ။")
+            third.action("Printing ထဲသွားမယ်", serviceEnabled == false) { settings(Settings.ACTION_PRINT_SETTINGS) }
+        }
         third.addView(CheckBox(this).apply {
             text = "စာပြတ်ရင် ဖြည်းဖြည်း ထုတ်မယ်"
             setTextColor(ink)
@@ -141,7 +230,7 @@ class PrinterSetup : Activity() {
             isChecked = preferences.getBoolean("slow", false)
             setOnCheckedChangeListener { _, value -> preferences.edit().putBoolean("slow", value).apply() }
         })
-        third.label("ပြန်ရောက်ရင် 58mm / 80mm ရွေးပြီး Test Print နှိပ်ပါ။")
+        third.label("ဘောင်ချာထုတ်တဲ့အခါ စက်နာမည်နဲ့ စက္ကူအရွယ် 58mm / 80mm ကို ရွေးပါ။")
         third.action("ပြီးပါပြီ  ·  ပြန်သွားမယ်") { finish() }
     }
 }
