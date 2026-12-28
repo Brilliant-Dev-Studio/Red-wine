@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
@@ -443,6 +444,7 @@ function NotificationsBell() {
 }
 
 export function ProfileMenu({
+  image,
   name,
   email,
   role,
@@ -451,6 +453,7 @@ export function ProfileMenu({
   current,
 }: {
   name: string;
+  image?: string | null;
   email: string;
   role: string;
   staff?: boolean;
@@ -476,7 +479,7 @@ export function ProfileMenu({
         aria-label={`${name} — အကောင့်`}
         className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-pink-50 text-[15px] font-bold text-pink-700 ring-1 ring-pink-100 transition-colors hover:bg-pink-100"
       >
-        {Array.from(name)[0]?.toUpperCase()}
+        {image ? <Image unoptimized src={image} alt="" width={40} height={40} className="size-10 rounded-full object-cover" /> : Array.from(name)[0]?.toUpperCase()}
       </button>
       {open ? (
         <div id={id} role="menu" className={`${panel} w-64`}>

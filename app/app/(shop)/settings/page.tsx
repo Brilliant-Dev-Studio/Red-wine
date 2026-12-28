@@ -1,3 +1,4 @@
+import { PhotoPicker } from "../photo-picker";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -61,6 +62,8 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/app/settin
         ))}
       </nav>
 
+      {tab === "shop" && <PhotoPicker key={shop.id} kind="logos" initial={s.logoUrl} />}
+      {tab === "account" && <PhotoPicker kind="profiles" initial={session.user.image} />}
       {tab === "shop" ? (
         <ShopInfoForm
           initial={{ name: shop.name, phone: shop.phone ?? "", address: shop.address ?? "" }}

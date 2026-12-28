@@ -8,7 +8,8 @@ import type { NavGate } from "./nav";
 import { familyOf } from "@/lib/transfers-data";
 import { ShopSignOut } from "../sign-out";
 import { BrandSwitcher, HeaderShopSwitch, ProfileMenu } from "./header-widgets";
-import { ShopShell } from "./shop-shell";
+import Image from "next/image";
+import { ShopShell, LogoMark } from "./shop-shell";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
@@ -36,6 +37,7 @@ export default function ShopLayout({ children }: { children: ReactNode }) {
   return (
     <ShopShell
       access={access}
+      logo={<Suspense fallback={<LogoMark />}><ShopLogo /></Suspense>}
       brand={
         <Suspense fallback={<BrandSkeleton />}>
           <Brand />
@@ -99,6 +101,12 @@ async function ShopSwitch({ variant }: { variant: "pill" | "strip" }) {
   return <HeaderShopSwitch name={ctx.shop.name} branch={!!ctx.shop.parentId} shops={ctx.shops} current={ctx.shop.id} variant={variant} />;
 }
 
+async function ShopLogo() {
+  const { shop } = await requireShop();
+  const src = shop.settings.logoUrl;
+  return src ? <Image unoptimized src={src} width={40} height={40} alt="" className="size-10 rounded-xl bg-white object-contain" /> : <LogoMark />;
+}
+
 async function Brand() {
   const { shop, shops, actor } = await requireShop();
   const sub = shop.parentId ? "ဆိုင်ခွဲ" : "Store";
@@ -126,11 +134,11 @@ function BrandSkeleton() {
 const ROLE_LABEL = { owner: "ဆိုင်ပိုင်ရှင်", manager: "မန်နေဂျာ", cashier: "ငွေကိုင်" } as const;
 
 async function UserCard() {
-  const { actor } = await requireShop();
+  const { actor, session } = await requireShop();
   return (
     <div className="flex items-center gap-3 pl-1">
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15 text-[14px] font-bold text-white ring-1 ring-white/20">
-        {Array.from(actor.name)[0]?.toUpperCase()}
+        {session?.user.image ? <Image unoptimized src={session.user.image} width={36} height={36} alt="" className="size-9 rounded-full object-cover" /> : Array.from(actor.name)[0]?.toUpperCase()}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] font-semibold leading-normal">{actor.name}</span>
@@ -142,9 +150,10 @@ async function UserCard() {
 }
 
 async function Profile() {
-  const { actor, shop, shops } = await requireShop();
+  const { actor, shop, shops, session } = await requireShop();
   return (
     <ProfileMenu
+      image={session?.user.image}
       name={actor.name}
       email={actor.kind === "owner" ? actor.email : shop.name}
       role={ROLE_LABEL[accessOf(actor)]}

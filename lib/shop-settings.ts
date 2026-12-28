@@ -35,6 +35,7 @@ export const STYLE_INFO: Record<ReceiptStyle, { label: string; hint: string }> =
 export const isReceiptStyle = (v: unknown): v is ReceiptStyle => (RECEIPT_STYLES as readonly unknown[]).includes(v);
 
 export type ShopSettings = {
+  logoUrl?: string | null;
   receipt: {
     /** Default paper for printing. */
     paper: Paper;
@@ -85,6 +86,7 @@ export function shopSettings(stored: Partial<ShopSettings> | null | undefined): 
   const s = stored ?? {};
   const methods = Array.isArray(s.methods) && s.methods.length ? s.methods : DEFAULT_SETTINGS.methods;
   return {
+    logoUrl: s.logoUrl ?? null,
     receipt: { ...DEFAULT_SETTINGS.receipt, ...(s.receipt ?? {}), paper: isPaper(s.receipt?.paper) ? s.receipt.paper : DEFAULT_SETTINGS.receipt.paper, style: isReceiptStyle(s.receipt?.style) ? s.receipt.style : DEFAULT_SETTINGS.receipt.style },
     methods: methods.includes("cash") ? methods : ["cash", ...methods],
     accounts: s.accounts ?? {},

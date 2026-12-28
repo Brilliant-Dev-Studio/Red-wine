@@ -604,7 +604,7 @@ export function Pos({
                     >
                       {isPhoto(it.imageUrl) ? (
                         <Image
-                          src={it.imageUrl!}
+                          unoptimized={it.imageUrl?.startsWith("/api/media/")} src={it.imageUrl!}
                           alt=""
                           fill
                           sizes="(min-width: 1536px) 14vw, (min-width: 1280px) 17vw, (min-width: 640px) 26vw, 46vw"
@@ -1235,7 +1235,7 @@ function Picker({
           <span className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl bg-white ring-1 ring-black/[.06]">
             {isPhoto(item.imageUrl) ? (
               <Image
-                src={item.imageUrl!}
+                unoptimized={item.imageUrl?.startsWith("/api/media/")} src={item.imageUrl!}
                 alt=""
                 fill
                 sizes="72px"

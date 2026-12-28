@@ -1,5 +1,6 @@
 "use server";
 
+import { uploadPhoto } from "@/lib/media";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { refreshShop as refresh } from "@/lib/session";
 import { redirect } from "next/navigation";
@@ -39,7 +40,7 @@ const isInt = (n: unknown, min = 0, max = MAX_MONEY) => typeof n === "number" &&
 const clean = (s: unknown, max = 120) => (typeof s === "string" ? s.trim().replace(/\s+/g, " ").slice(0, max) : "");
 
 /** Create or update a product/service and its variants. */
-export async function saveItem(input: ItemInput): Promise<SaveResult> {
+export async function saveItem(input: ItemInput, photo?: File | null): Promise<SaveResult> {
   const { shop, actor } = await requireShop({ perm: "catalog" });
   // Staff who may not see buying costs can't change them: an edit keeps the old cost, a new item starts at 0.
   const canCost = has(actor, "viewCost");
@@ -112,7 +113,17 @@ export async function saveItem(input: ItemInput): Promise<SaveResult> {
   }
 
   const stock = !product ? null : options.length ? variants.reduce((t, v) => t + v.stock, 0) : (input.stock as number);
+  let imageUrl: string | null | undefined;
+  if (product && photo !== undefined) {
+    try {
+      imageUrl = photo === null ? null : await uploadPhoto(shop.ownerId, "products", photo);
+    } catch (error) {
+      console.error("Product photo failed", error instanceof Error ? error.name : "unknown");
+      return { ok: false, error: "ကုန်ပစ္စည်းပုံ တင်မရပါ။ ပြန်စမ်းပေးပါ။" };
+    }
+  }
   const values = {
+    ...(imageUrl !== undefined ? { imageUrl } : {}),
     kind,
     name,
     price: input.price,

@@ -1,5 +1,8 @@
 "use server";
 
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+import { uploadPhoto } from "@/lib/media";
 import { eq, sql } from "drizzle-orm";
 import { refreshShop as refresh } from "@/lib/session";
 import { audit } from "@/lib/audit";
@@ -154,4 +157,25 @@ export async function saveFx(input: { code: string; rate: number; cash: boolean 
   await audit(row.id, actor, "shop.settings_updated", { part: "fx", fx: fx.map((x) => `${x.code}=${x.rate}${x.off ? "" : "+cash"}`).join(",") });
   refresh();
   return { ok: true };
+}
+
+export async function saveIdentityPhoto(kind: "profiles" | "logos", file: File | null) {
+  const { shop: row, session } = await requireOwner();
+  if (kind !== "profiles" && kind !== "logos") throw new Error("Unknown image type");
+  try {
+    const url = file === null ? null : await uploadPhoto(row.ownerId, kind, file);
+    if (kind === "profiles") {
+      await auth.api.updateUser({ headers: await headers(), body: { image: url } });
+    } else {
+      await db.update(shop).set({
+        settings: sql`${shop.settings} || ${JSON.stringify({ logoUrl: url })}::jsonb`,
+      }).where(eq(shop.id, row.id));
+      await audit(row.id, session.user, "shop.settings_updated", { part: "info" });
+    }
+    refresh();
+    return { ok: true as const, url };
+  } catch (error) {
+    console.error("Identity photo save failed", error instanceof Error ? error.name : "unknown");
+    return { ok: false as const, error: "ပုံသိမ်းမရပါ။ ခဏနေ ပြန်စမ်းပါ။" };
+  }
 }

@@ -19,7 +19,7 @@ export function ItemThumb({ src, name, size = 40, className = "" }: { src: strin
     >
       {src ? (
         isPhoto(src) ? (
-          <Image src={src} alt="" width={size * 2} height={size * 2} className="h-full w-full object-cover" draggable={false} />
+          <Image unoptimized={src.startsWith("/api/media/")} src={src} alt="" width={size * 2} height={size * 2} className="h-full w-full object-cover" draggable={false} />
         ) : (
           <Image src={src} alt="" width={size} height={size} className="h-[82%] w-[82%] object-contain" draggable={false} />
         )

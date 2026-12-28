@@ -8,6 +8,7 @@ import { EMPTY_LIBRARY, MAX_OPTIONS, MAX_VARIANTS, type OptionLibrary } from "@/
 import { useMoney } from "@/app/_components/money";
 import type { Money } from "@/lib/currency";
 import { PACK_SUGGESTIONS } from "@/lib/units";
+import { PhotoPicker } from "../photo-picker";
 import { deleteItem, saveItem, type Field, type ItemInput } from "./actions";
 
 /* Add / edit sheet for a product or service. A right-side panel on tablets
@@ -237,6 +238,8 @@ function Form({
     return out;
   });
   const [error, setError] = useState<{ text: string; field?: Field } | null>(null);
+  const [photo, setPhoto] = useState<File | null>();
+  const [processing, setProcessing] = useState(false);
   const [pending, start] = useTransition();
   const [which, setWhich] = useState<"save" | "next" | "delete" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -274,6 +277,7 @@ function Form({
   const invalid = (field: Field) => (error?.field === field ? { "aria-invalid": true as const, "aria-describedby": "form-error" } : {});
 
   function submit(next: boolean) {
+    if (processing || pending) return;
     if (hasVariants && !liveCombos.length) {
       setError({ text: "အမျိုးကွဲ ရွေးပါ — ① ဘာနဲ့ ကွဲလဲ၊ ② ဘယ်ဟာတွေ ရှိလဲ။ မကွဲရင် “တစ်မျိုးတည်း” ကို နှိပ်ပါ။", field: "variants" });
       document.getElementById("item-variants-section")?.scrollIntoView({ block: "start" });
@@ -346,7 +350,7 @@ function Form({
     setError(null);
     onBusy(true);
     start(async () => {
-      const res = await saveItem(payload);
+      const res = await saveItem(payload, photo).catch(() => ({ ok: false as const, error: "သိမ်းမရပါ။ ပြန်စမ်းပါ။", field: undefined }));
       onBusy(false);
       if (!res.ok) {
         setError({ text: res.error, field: res.field });
@@ -384,6 +388,8 @@ function Form({
           </p>
         ) : null}
 
+        {product && <PhotoPicker kind="products" initial={copy ? null : item?.imageUrl} disabled={pending || processing}
+          onBusy={setProcessing} onChange={value => { setPhoto(value); onDirty(true); }} />}
         <Section title="အခြေခံ">
           <L label={product ? "ကုန်ပစ္စည်း နာမည်" : "ဝန်ဆောင်မှု နာမည်"} htmlFor="item-name" required>
             <input
@@ -633,19 +639,19 @@ function Form({
               <button
                 type="button"
                 onClick={remove}
-                disabled={pending}
+                disabled={pending || processing}
                 aria-busy={pending && which === "delete"}
                 className="inline-flex h-12 items-center gap-2 rounded-full bg-red-600 px-4 text-[14px] font-semibold text-white hover:bg-red-700 disabled:opacity-70"
               >
                 {pending && which === "delete" ? <Spinner className="h-4 w-4" /> : null}
                 ဖျက်မယ်
               </button>
-              <button type="button" onClick={() => setConfirmDelete(false)} disabled={pending} className="h-12 rounded-full px-3 text-[14px] font-semibold text-ink-dim hover:bg-[#f6f4f5]">
+              <button type="button" onClick={() => setConfirmDelete(false)} disabled={pending || processing} className="h-12 rounded-full px-3 text-[14px] font-semibold text-ink-dim hover:bg-[#f6f4f5]">
                 မဖျက်တော့ဘူး
               </button>
             </span>
           ) : (
-            <button type="button" onClick={() => setConfirmDelete(true)} disabled={pending} className="h-12 rounded-full px-4 text-[14px] font-semibold text-red-700 hover:bg-red-50">
+            <button type="button" onClick={() => setConfirmDelete(true)} disabled={pending || processing} className="h-12 rounded-full px-4 text-[14px] font-semibold text-red-700 hover:bg-red-50">
               ဖျက်မယ်
             </button>
           )
@@ -653,7 +659,7 @@ function Form({
           <button
             type="button"
             onClick={() => submit(true)}
-            disabled={pending}
+            disabled={pending || processing}
             aria-busy={pending && which === "next"}
             className="inline-flex h-12 items-center gap-2 rounded-full px-4 text-[14px] font-semibold ring-1 ring-black/10 hover:bg-[#f6f4f5] disabled:opacity-70"
           >
@@ -663,7 +669,7 @@ function Form({
         )}
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || processing}
           aria-busy={pending && which === "save"}
           className="btn-primary ml-auto inline-flex h-12 min-w-[8.5rem] flex-1 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold disabled:cursor-wait disabled:opacity-80 sm:flex-none"
         >

@@ -44,7 +44,7 @@ const collapsedStore = {
   },
 };
 
-function LogoMark() {
+export function LogoMark() {
   return (
     <BrandMark size={40} className="shadow-[0_6px_16px_-6px_rgba(0,0,0,.45)]" />
   );
@@ -145,6 +145,7 @@ const iconBtn =
   "grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink-dim transition-colors hover:bg-[#f6f4f5] hover:text-pink-950";
 
 export function ShopShell({
+  logo,
   brand,
   userCard,
   profile,
@@ -153,6 +154,7 @@ export function ShopShell({
   access,
   children,
 }: {
+  logo: ReactNode;
   brand: ReactNode;
   userCard: ReactNode;
   profile: ReactNode;
@@ -215,7 +217,7 @@ export function ShopShell({
             className={`flex h-[72px] shrink-0 items-center border-b border-white/10 ${collapsed ? "justify-center" : "gap-3 px-4"}`}
           >
             <Link href="/app" aria-label="ပင်မ" className="shrink-0">
-              <LogoMark />
+              {logo}
             </Link>
             {collapsed ? null : <div className="min-w-0 flex-1">{brand}</div>}
           </div>
@@ -332,7 +334,7 @@ export function ShopShell({
               className="drawer-in side-skin relative flex h-full w-[min(86vw,300px)] flex-col text-white"
             >
               <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4">
-                <LogoMark />
+                {logo}
                 <div className="min-w-0 flex-1">{brand}</div>
                 <button
                   type="button"
