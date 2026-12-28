@@ -43,7 +43,7 @@ class ShopActivity : Activity() {
             allowFileAccess = false
             allowContentAccess = false
             javaScriptCanOpenWindowsAutomatically = false
-            userAgentString += " EasyPOSAndroid/1.2.2"
+            userAgentString += " EasyPOSAndroid/1.2.3"
         }
         shop.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

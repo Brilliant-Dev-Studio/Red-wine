@@ -199,7 +199,6 @@ function Form({
 }) {
   const m = useMoney();
   const product = kind === "product";
-  const listId = useId();
   const [f, setF] = useState({
     name: item ? (copy ? `${item.name} (ကော်ပီ)` : item.name) : "",
     category: item?.category ?? sticky.category,
@@ -404,20 +403,16 @@ function Form({
               {...invalid("name")}
             />
           </L>
-          <div className={`grid gap-3 ${product ? "grid-cols-[minmax(0,1fr)_7.5rem]" : ""}`}>
+          <div className={`grid gap-3 ${product ? "grid-cols-1 min-[420px]:grid-cols-[minmax(0,1fr)_7.5rem]" : ""}`}>
             <L label="အုပ်စု (Category)" htmlFor="item-category">
-              <input id="item-category" className={input} value={f.category} onChange={(e) => onCategory(e.target.value)} list={listId} autoComplete="off" placeholder="ဥပမာ အချိုရည်" />
-              <datalist id={listId}>
-                {categories.map((c) => (
-                  <option key={c} value={c} />
-                ))}
-              </datalist>
+              <CatalogPicker kind="category" value={f.category} choices={categories} onChange={onCategory} />
             </L>
             {product ? (
               <L label="ယူနစ်" htmlFor="item-unit">
-                <UnitPicker
+                <CatalogPicker
+                  kind="unit"
                   value={f.unit}
-                  shopUnits={shopUnits}
+                  choices={shopUnits}
                   onChange={(unit) => {
                     setF((p) => ({ ...p, unit }));
                     onDirty(true);
@@ -432,11 +427,11 @@ function Form({
         <Section title="ဈေးနှုန်း">
           <div className={`grid gap-3 ${showCost ? "grid-cols-2" : "grid-cols-1"}`}>
             <L label={hasVariants ? "ပုံမှန် ရောင်းဈေး" : "ရောင်းဈေး"} htmlFor="item-price" required={!hasVariants}>
-              <MoneyField id="item-price" value={f.price} onChange={set("price")} {...invalid("price")} />
+              <MoneyField id="item-price" placeholder="ဥပမာ 2500" value={f.price} onChange={set("price")} {...invalid("price")} />
             </L>
             {showCost ? (
               <L label={product ? "ဝယ်ရင်းဈေး" : "ကုန်ကျစရိတ်"} htmlFor="item-cost">
-                <MoneyField id="item-cost" value={f.cost} onChange={set("cost")} placeholder="0" {...invalid("cost")} />
+                <MoneyField id="item-cost" value={f.cost} onChange={set("cost")} placeholder="ဥပမာ 1800" {...invalid("cost")} />
               </L>
             ) : null}
           </div>
@@ -516,16 +511,16 @@ function Form({
           <Section title="Stock">
             {hasVariants ? (
               <L label="ဒီလောက်ကျရင် သတိပေး" htmlFor="item-low" hint="အမျိုးကွဲ တစ်ခုချင်းရဲ့ stock ကို အပေါ်က ဇယားမှာ ထည့်ပါ">
-                <input id="item-low" className={`${input} max-w-[10rem]`} inputMode="numeric" value={f.lowStockAt} onChange={set("lowStockAt")} />
+                <input id="item-low" className={`${input} max-w-[10rem]`} inputMode="numeric" value={f.lowStockAt} placeholder="ဥပမာ 5" onChange={set("lowStockAt")} />
               </L>
             ) : (
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <L label={`လက်ကျန် (${f.unit})`} htmlFor="item-stock" required>
-                    <input id="item-stock" className={input} inputMode="numeric" value={f.stock} onChange={set("stock")} placeholder="0" {...invalid("stock")} />
+                    <input id="item-stock" className={input} inputMode="numeric" value={f.stock} onChange={set("stock")} placeholder="ဥပမာ 100" {...invalid("stock")} />
                   </L>
                   <L label="ဒီလောက်ကျရင် သတိပေး" htmlFor="item-low">
-                    <input id="item-low" className={input} inputMode="numeric" value={f.lowStockAt} onChange={set("lowStockAt")} />
+                    <input id="item-low" className={input} inputMode="numeric" value={f.lowStockAt} placeholder="ဥပမာ 5" onChange={set("lowStockAt")} />
                   </L>
                 </div>
                 <L label="Barcode" htmlFor="item-barcode" hint="Scanner နဲ့ ဖတ်ရင် ဒီမှာ တန်းဝင်ပါမယ်">
@@ -619,7 +614,7 @@ function Form({
             <div className="space-y-4 border-t border-black/[.06] px-4 pb-4 pt-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <L label="လက်ကားဈေး" htmlFor="item-wholesale">
-                  <MoneyField id="item-wholesale" value={f.wholesalePrice} onChange={set("wholesalePrice")} placeholder="မရှိ" />
+                  <MoneyField id="item-wholesale" value={f.wholesalePrice} onChange={set("wholesalePrice")} placeholder="ဥပမာ 2200" />
                 </L>
                 <L label="သက်တမ်းကုန်ရက်" htmlFor="item-expiresOn">
                   <input id="item-expiresOn" type="date" className={input} value={f.expiresOn} onChange={set("expiresOn")} {...invalid("expiresOn")} />
@@ -1217,20 +1212,23 @@ export function TagInput({ values, label, onChange }: { values: string[]; label:
   );
 }
 
-/* ---------- unit picker ---------- */
-
-/** Base unit: a field-like button that opens a searchable chip panel (bottom
-   sheet on phones, popover from sm:). Typing a unit that isn't listed adds it. */
-function UnitPicker({ value, shopUnits, onChange }: { value: string; shopUnits: string[]; onChange: (u: string) => void }) {
+/** Shared searchable sheet for phones and dropdown for wider screens. */
+function CatalogPicker({ kind, value, choices, onChange }: { kind: "category" | "unit"; value: string; choices: string[]; onChange: (u: string) => void }) {
+  const category = kind === "category";
+  const label = category ? "အုပ်စု" : "ယူနစ်";
+  const limit = category ? 40 : 20;
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const panelId = useId();
   const btn = useRef<HTMLButtonElement>(null);
   const needle = q.trim();
-  const groups: [string, string[]][] = [...(shopUnits.length ? [["ဒီဆိုင်က သုံးထားတာ", shopUnits] as [string, string[]]] : []), ...UNIT_GROUPS]
-    .map(([g, list]): [string, string[]] => [g, needle ? list.filter((u) => u.includes(needle)) : list])
+  const available: [string, string[]][] = category
+    ? [["ဆိုင်ရှိ အုပ်စုများ", choices]]
+    : [...(choices.length ? [["ဒီဆိုင်က သုံးထားတာ", choices] as [string, string[]]] : []), ...UNIT_GROUPS];
+  const groups = available
+    .map(([g, list]): [string, string[]] => [g, list.filter((u) => u.toLowerCase().includes(needle.toLowerCase()))])
     .filter(([, list]) => list.length);
-  const exact = UNITS.includes(needle) || shopUnits.includes(needle);
+  const exact = groups.flatMap(([, list]) => list).find((u) => u.toLowerCase() === needle.toLowerCase());
 
   const close = () => {
     setOpen(false);
@@ -1238,7 +1236,7 @@ function UnitPicker({ value, shopUnits, onChange }: { value: string; shopUnits: 
     btn.current?.focus();
   };
   const pick = (u: string) => {
-    onChange(u.slice(0, 20));
+    onChange(u.slice(0, limit));
     close();
   };
 
@@ -1246,15 +1244,15 @@ function UnitPicker({ value, shopUnits, onChange }: { value: string; shopUnits: 
     <div className="relative">
       <button
         ref={btn}
-        id="item-unit"
+        id={category ? "item-category" : "item-unit"}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => open ? close() : setOpen(true)}
         className={`${input} flex items-center justify-between gap-1 text-left font-semibold`}
       >
-        <span className="truncate">{value || "ခု"}</span>
+        <span className="truncate">{value || (category ? "အုပ်စု ရွေးပါ" : "ခု")}</span>
         <svg
           viewBox="0 0 24 24"
           className={`h-4 w-4 shrink-0 text-ink-dim transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
@@ -1275,14 +1273,14 @@ function UnitPicker({ value, shopUnits, onChange }: { value: string; shopUnits: 
           <div
             id={panelId}
             role="dialog"
-            aria-label="ယူနစ် ရွေးမယ်"
+            aria-label={label + " ရွေးမယ်"}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 e.stopPropagation();
                 close();
               }
             }}
-            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[75svh] flex-col rounded-t-3xl bg-white shadow-[0_-20px_60px_-20px_rgba(28,4,16,.4)] sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-[420px] sm:w-[340px] sm:rounded-2xl sm:shadow-[0_20px_50px_-15px_rgba(28,4,16,.35)] sm:ring-1 sm:ring-black/[.08]"
+            className={`fixed inset-x-0 bottom-0 z-50 flex max-h-[75svh] flex-col rounded-t-3xl bg-white shadow-[0_-20px_60px_-20px_rgba(28,4,16,.4)] sm:absolute sm:inset-x-auto sm:bottom-auto ${category ? "sm:left-0" : "sm:right-0"} sm:top-full sm:mt-2 sm:max-h-[420px] sm:w-[340px] sm:rounded-2xl sm:shadow-[0_20px_50px_-15px_rgba(28,4,16,.35)] sm:ring-1 sm:ring-black/[.08]`}
           >
             <div className="shrink-0 border-b border-black/[.06] p-3">
               <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-black/15 sm:hidden" aria-hidden />
@@ -1293,17 +1291,22 @@ function UnitPicker({ value, shopUnits, onChange }: { value: string; shopUnits: 
                 onKeyDown={(e) => {
                   if (e.key !== "Enter") return;
                   e.preventDefault();
-                  if (needle) pick(exact ? needle : (groups[0]?.[1][0] ?? needle));
+                  if (needle && !e.nativeEvent.isComposing) pick(exact ?? groups[0]?.[1][0] ?? needle);
                 }}
-                maxLength={20}
+                maxLength={limit}
                 autoComplete="off"
                 enterKeyHint="done"
-                aria-label="ယူနစ် ရှာမယ် ဒါမှမဟုတ် အသစ် ရိုက်မယ်"
+                aria-label={label + " ရှာမယ် ဒါမှမဟုတ် အသစ် ရိုက်မယ်"}
                 placeholder="ရှာမယ် / အသစ် ရိုက်မယ်"
                 className="h-11 w-full rounded-xl bg-[#f6f4f5] px-3.5 text-[16px] outline-none ring-1 ring-transparent placeholder:text-ink-dim/55 focus:bg-white focus:ring-2 focus:ring-pink-400 sm:text-[14px]"
               />
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+              {category && !needle && (
+                <button type="button" aria-pressed={!value} onClick={() => pick("")} className="min-h-11 rounded-xl bg-pink-50 px-4 font-semibold text-pink-800">
+                  အုပ်စု မထားပါ
+                </button>
+              )}
               {needle && !exact ? (
                 <button
                   type="button"
@@ -1313,7 +1316,7 @@ function UnitPicker({ value, shopUnits, onChange }: { value: string; shopUnits: 
                   <span aria-hidden className="text-[18px] leading-none">
                     +
                   </span>
-                  <span className="truncate">“{needle}” ကို ယူနစ်အဖြစ် သုံးမယ်</span>
+                  <span className="truncate">“{needle}” ကို {label}အဖြစ် သုံးမယ်</span>
                 </button>
               ) : null}
               {groups.map(([g, list]) => (
@@ -1328,7 +1331,7 @@ function UnitPicker({ value, shopUnits, onChange }: { value: string; shopUnits: 
                           type="button"
                           aria-pressed={on}
                           onClick={() => pick(u)}
-                          className={`h-10 min-w-[2.75rem] rounded-full px-3.5 text-[14px] font-semibold transition-colors ${on ? "bg-pink-600 text-white" : "bg-[#f6f4f5] text-pink-950 hover:bg-pink-50"}`}
+                          className={`min-h-11 max-w-full break-words rounded-full px-3.5 text-[14px] font-semibold transition-colors ${on ? "bg-pink-600 text-white" : "bg-[#f6f4f5] text-pink-950 hover:bg-pink-50"}`}
                         >
                           {u}
                         </button>
