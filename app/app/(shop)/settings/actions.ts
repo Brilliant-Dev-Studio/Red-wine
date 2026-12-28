@@ -9,7 +9,7 @@ import { audit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { catalogItem, itemUnit, itemVariant, PAYMENT_METHODS, shop, type PaymentMethod } from "@/lib/db/schema";
 import { CURRENCY_CODES, isCurrency, isRate, MAX_FX, money, type FxRate } from "@/lib/currency";
-import { requireOwner } from "@/lib/session";
+import { requireOwner, shopRequest } from "@/lib/session";
 import { isPaper, isReceiptStyle, shopSettings, type PayAccount, type ShopSettings } from "@/lib/shop-settings";
 
 export type SettingsResult = { ok: true } | { ok: false; error: string; field?: string };
@@ -165,7 +165,12 @@ export async function saveIdentityPhoto(kind: "profiles" | "logos", file: File |
   try {
     const url = file === null ? null : await uploadPhoto(row.ownerId, kind, file);
     if (kind === "profiles") {
-      await auth.api.updateUser({ headers: await headers(), body: { image: url } });
+      const incoming = await headers();
+      // Keep the native identity isolated from any browser cookies.
+      const authHeaders = shopRequest.getStore()
+        ? new Headers({ authorization: incoming.get("authorization") ?? "" })
+        : incoming;
+      await auth.api.updateUser({ headers: authHeaders, body: { image: url } });
     } else {
       await db.update(shop).set({
         settings: sql`${shop.settings} || ${JSON.stringify({ logoUrl: url })}::jsonb`,

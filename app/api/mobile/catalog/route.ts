@@ -24,6 +24,8 @@ export async function GET(request: Request) {
   return json({
     shopId: shop.id,
     shopName: shop.name,
+    logoUrl: shop.settings.logoUrl ?? null,
+    profileUrl: ctx.session?.user.image ?? null,
     name: actor.name,
     role: actor.kind === "owner" ? "owner" : actor.role,
     perms: actor.perms,

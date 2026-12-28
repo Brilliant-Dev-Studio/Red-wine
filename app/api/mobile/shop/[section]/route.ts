@@ -27,7 +27,7 @@ import { deleteCustomer } from "@/app/app/(shop)/customers/actions";
 import { savePending, cancelPending } from "@/app/app/(shop)/pos/pending-actions";
 import { saveDelivery, setDeliveryStatus, settleCod } from "@/app/app/(shop)/deliveries/actions";
 import { repay } from "@/app/app/(shop)/credit/actions";
-import { saveShopInfo, saveReceipt, savePayments, saveCurrency, saveFx } from "@/app/app/(shop)/settings/actions";
+import { saveIdentityPhoto, saveShopInfo, saveReceipt, savePayments, saveCurrency, saveFx } from "@/app/app/(shop)/settings/actions";
 import { saveExtraPresets } from "@/app/app/(shop)/extras/actions";
 import { createStaff, updateStaff, resetStaffPin, setStaffActive, deleteStaff } from "@/app/app/(shop)/staff/actions";
 import { sendTransfer, receiveTransfer, cancelTransfer } from "@/app/app/(shop)/transfers/actions";
@@ -232,6 +232,18 @@ export async function GET(request: Request, params: Params) {
   return json({ error: "မတွေ့ပါ။" }, 404);
 }
 
+// Older clients omit photo, null explicitly clears it.
+function mobilePhoto(value: unknown) {
+  if (value === undefined || value === null) return value;
+  if (typeof value !== "string" || !value.length || value.length > 1066668 ||
+      value.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    throw new TypeError("Invalid image");
+  }
+  const bytes = Buffer.from(value, "base64");
+  if (bytes.length > 800000) throw new TypeError("Image too large");
+  return new File([new Uint8Array(bytes)], "photo");
+}
+
 export async function POST(request: Request, params: Params) {
   const ctx = await context(request, params);
   if (ctx instanceof Response) return ctx;
@@ -259,7 +271,7 @@ export async function POST(request: Request, params: Params) {
           if (["shirt", "pants", "shoes", "color"].includes(x.key)) return addStarterSet(x.key);
           break;
         case "products/save":
-          return saveItem({ ...x, kind: "product" });
+          return saveItem({ ...x, kind: "product" }, mobilePhoto(x.photo));
         case "products/delete":
           return deleteItem(x.id);
         case "categories/save":
@@ -285,6 +297,11 @@ export async function POST(request: Request, params: Params) {
           return resetStaffPin(x.id, x.pin ?? null);
         case "staff/delete":
           return deleteStaff(x.id);
+        case "settings/photo": {
+          const photo = mobilePhoto(x.photo);
+          if (photo === undefined || (x.kind !== "profiles" && x.kind !== "logos")) break;
+          return saveIdentityPhoto(x.kind, photo);
+        }
         case "settings/save":
           return saveShopInfo(x);
         case "printer/save":
